@@ -125,6 +125,20 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 .msg-h .nm{font-weight:900;line-height:1.3}
 .msg-h .to{font-size:.76rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg-subj{font-weight:700;margin:10px 0 0}
+/* カテゴリー */
+.cat{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;line-height:1.6;white-space:nowrap}
+.cat-営業報告{background:#dbeafe;color:#1d4ed8}
+.cat-返信{background:#e2e8f0;color:#334155}
+.cat-研修報告{background:#dcfce7;color:#15803d}
+.cat-感謝{background:#ffe4e6;color:#be123c}
+.cat-その他{background:#f1f5f9;color:#64748b}
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat-opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;color:var(--ink2);text-align:left}
+.cat-opt i{font-size:1.15rem;width:22px;text-align:center}
+.cat-opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d)}
+.cat-filter{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding:1px}
+.cat-filter::-webkit-scrollbar{display:none}
+.cat-filter .pill{padding:5px 12px;font-size:.82rem}
 .player{margin-top:10px}
 .player audio{width:100%;height:44px}
 .tr{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:10px;color:var(--ink2)}
@@ -242,6 +256,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
         <button class="on" id="fAll" onclick="setFilter('all')">すべて</button>
         <button id="fUnread" onclick="setFilter('unread')">未聴のみ</button>
       </div>
+      <div class="cat-filter" id="catFilter"></div>
       <div class="list" id="inboxList"></div>
     </div>
 
@@ -266,8 +281,13 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
         <div class="picked" id="picked"></div>
       </div>
 
+      <div class="card sec" id="secCat">
+        <div class="sec-h"><span class="num">2</span><h2>報告の種類</h2><span class="right req"></span></div>
+        <div class="cat-grid" id="catPick"></div>
+      </div>
+
       <div class="card sec" id="secRec">
-        <div class="sec-h"><span class="num" id="numRec">2</span><h2>録音する</h2><span class="right hint">最大3分</span></div>
+        <div class="sec-h"><span class="num" id="numRec">3</span><h2>録音する</h2><span class="right hint">最大3分</span></div>
         <div class="recorder" id="recUi">
           <button class="rec-btn" id="recBtn" onclick="toggleRec()" aria-label="録音"><i class="bi bi-mic-fill"></i></button>
           <div class="rec-time" id="recTime">0:00 <small>/ 3:00</small></div>
@@ -285,7 +305,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
       </div>
 
       <div class="card sec">
-        <div class="sec-h"><span class="num" id="numOpt">3</span><h2>件名・写真</h2></div>
+        <div class="sec-h"><span class="num" id="numOpt">4</span><h2>件名・写真</h2></div>
         <label class="lbl opt">件名</label>
         <input id="subject" class="inp" type="text" maxlength="60" placeholder="例：明日の朝礼について">
         <label class="lbl opt">写真</label>
@@ -313,7 +333,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 
 <script>
 /* ================= 状態 ================= */
-const S = { token:'', me:null, users:[], groups:[], tab:'inbox', filter:'all', inbox:[], sent:[],
+const S = { token:'', me:null, users:[], groups:[], categories:[], category:'', catFilter:'', tab:'inbox', filter:'all', inbox:[], sent:[],
             selUsers:new Set(), selGroups:new Set(), store:'すべて', reply:null, thread:null, pendingMsg:'' };
 const R = { rec:null, chunks:[], mime:'', start:0, timer:null, blob:null, seconds:0, photo:'' };
 const MAX_SEC = 180;
@@ -369,7 +389,7 @@ async function boot(){
   try{
     overlay(true,'読み込み中…');
     const d = await api('init', S.token);
-    S.me=d.me; S.users=d.users; S.groups=d.groups;
+    S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他']; renderCatPick(); renderCatFilter();
     $('meName').textContent = d.me.name;
     $('vLogin').hidden=true; $('vApp').hidden=false;
     buildStoreSeg(); renderGroups(); renderPeople(); updateSend();
@@ -420,6 +440,21 @@ function showTab(t){
   window.scrollTo(0,0);
 }
 
+/* ================= カテゴリー ================= */
+const CAT_ICON = {'営業報告':'bi-graph-up-arrow','返信':'bi-reply-fill','研修報告':'bi-mortarboard-fill','感謝':'bi-heart-fill','その他':'bi-three-dots'};
+function catBadge(c){ return c ? `<span class="cat cat-${esc(c)}"><i class="bi ${CAT_ICON[c]||'bi-tag'}"></i>${esc(c)}</span>` : ''; }
+function renderCatPick(){
+  $('catPick').innerHTML = S.categories.map(c=>
+    `<button class="cat-opt ${S.category===c?'on':''}" onclick="pickCat('${esc(c)}')"><i class="bi ${CAT_ICON[c]||'bi-tag'}"></i>${esc(c)}</button>`).join('');
+}
+function pickCat(c){ S.category = S.category===c ? '' : c; renderCatPick(); updateSend(); }
+function renderCatFilter(){
+  const cats=S.categories.slice(0,1).concat(['返信'],S.categories.slice(1));   // 営業報告・返信・研修報告・感謝・その他
+  $('catFilter').innerHTML = `<button class="pill ${!S.catFilter?'on':''}" onclick="setCatFilter('')">全カテゴリー</button>` +
+    cats.map(c=>`<button class="pill ${S.catFilter===c?'on':''}" onclick="setCatFilter('${esc(c)}')"><i class="bi ${CAT_ICON[c]||'bi-tag'}"></i>${esc(c)}</button>`).join('');
+}
+function setCatFilter(c){ S.catFilter=c; renderCatFilter(); renderInbox(); }
+
 /* ================= 受信 ================= */
 function setFilter(f){ S.filter=f; $('fAll').classList.toggle('on',f==='all'); $('fUnread').classList.toggle('on',f==='unread'); renderInbox(); }
 async function loadInbox(){
@@ -432,7 +467,8 @@ async function loadInbox(){
   }catch(e){ toast(e.message); }
 }
 function renderInbox(){
-  const list = S.filter==='unread' ? S.inbox.filter(m=>!m.heard) : S.inbox;
+  let list = S.filter==='unread' ? S.inbox.filter(m=>!m.heard) : S.inbox;
+  if(S.catFilter) list = list.filter(m=>(m.category||(m.replyTo?'返信':''))===S.catFilter);
   $('inboxList').innerHTML = list.length ? list.map(m=>`
     <div class="card row-item ${m.heard?'':'unread'}" onclick="openThread('${esc(m.id)}')">
       <div class="av ${m.heard?'':'blue'}">${initial(m.senderName)}</div>
@@ -445,12 +481,13 @@ function renderInbox(){
         <div class="ri-sub">${m.replyTo?'<i class="bi bi-reply-fill" style="color:var(--sub)"></i> ':''}${esc(m.subject||'（件名なし）')}</div>
         ${m.transcript?`<div class="ri-snip">${esc(m.transcript)}</div>`:''}
         <div class="ri-foot">
+          ${catBadge(m.category||(m.replyTo?'返信':''))}
           <span class="badge b-gray"><i class="bi bi-play-circle"></i>${secStr(m.seconds)}</span>
           ${m.hasPhoto?'<span class="badge b-gray"><i class="bi bi-image"></i>写真</span>':''}
         </div>
       </div>
     </div>`).join('')
-    : `<div class="card empty"><i class="bi bi-inbox"></i>${S.filter==='unread'?'未聴のボイスメールはありません':'受信したボイスメールはありません'}</div>`;
+    : `<div class="card empty"><i class="bi bi-inbox"></i>${(S.filter==='unread'||S.catFilter)?'条件に合うボイスメールはありません':'受信したボイスメールはありません'}</div>`;
 }
 
 /* ================= 送信済み ================= */
@@ -468,6 +505,7 @@ async function loadSent(){
           <div class="ri-top"><span class="ri-name">${esc(m.label)}</span><span class="ri-time">${esc(shortDate(m.date))}</span></div>
           <div class="ri-sub">${esc(m.subject||'（件名なし）')}</div>
           <div class="ri-foot">
+            ${catBadge(m.category||(m.replyTo?'返信':''))}
             <span class="badge ${done?'b-ok':'b-warn'}"><i class="bi ${done?'bi-check2-all':'bi-headphones'}"></i>既聴 ${m.heardCount}/${m.total}</span>
             <span class="meter"><span style="width:${pct}%"></span></span>
             <span class="badge b-gray"><i class="bi bi-play-circle"></i>${secStr(m.seconds)}</span>
@@ -501,7 +539,8 @@ async function openThread(id){
             </div>
             <span class="hint" style="white-space:nowrap">${esc(shortDate(m.date))}</span>
           </div>
-          <div class="msg-subj">${esc(m.subject||'（件名なし）')}</div>
+          <div style="margin-top:8px">${catBadge(m.category||(m.replyTo?'返信':''))}</div>
+          <div class="msg-subj" style="margin-top:4px">${esc(m.subject||'（件名なし）')}</div>
           <div class="player" id="pl_${esc(m.id)}">
             <button class="btn btn-primary btn-block" onclick="play('${esc(m.id)}',${m.heard?'true':'false'})"><i class="bi bi-play-fill"></i>再生する（${secStr(m.seconds)}）</button>
           </div>
@@ -604,8 +643,9 @@ function setReply(r){
   S.reply=r;
   $('secTo').hidden = !!r;
   $('replyHead').hidden = !r;
-  $('numRec').textContent = r ? '1' : '2';
-  $('numOpt').textContent = r ? '2' : '3';
+  $('secCat').hidden = !!r;
+  $('numRec').textContent = r ? '1' : '3';
+  $('numOpt').textContent = r ? '2' : '4';
   if(r){
     $('replyHead').innerHTML = `<i class="bi ${r.all?'bi-reply-all-fill':'bi-reply-fill'}"></i>
       <div style="flex:1"><b>${esc(r.to)}</b> へ返信します<br><span style="font-size:.8rem">録音して「送信する」を押してください</span></div>
@@ -693,7 +733,8 @@ function blobToB64(blob){
 function updateSend(){
   const needTo = !S.reply && !S.selUsers.size && !S.selGroups.size;
   const needRec = !R.blob;
-  const left=[]; if(needTo) left.push('宛先'); if(needRec) left.push('録音');
+  const needCat = !S.reply && !S.category;
+  const left=[]; if(needTo) left.push('宛先'); if(needCat) left.push('種類'); if(needRec) left.push('録音');
   const st=$('sendState');
   if(left.length){ st.className='st'; st.innerHTML='<b>あと'+left.length+'項目</b>'+left.join('・'); }
   else { st.className='st ok'; st.innerHTML='<b><i class="bi bi-check-circle-fill"></i> 送信できます</b>'+(S.reply?'返信':$('toCount').textContent+'に送信'); }
@@ -701,6 +742,7 @@ function updateSend(){
 }
 async function send(){
   if(!S.reply && !S.selUsers.size && !S.selGroups.size){ $('secTo').classList.add('invalid'); setTimeout(()=>$('secTo').classList.remove('invalid'),500); return; }
+  if(!S.reply && !S.category){ $('secCat').classList.add('invalid'); setTimeout(()=>$('secCat').classList.remove('invalid'),500); return; }
   if(!R.blob){ $('secRec').classList.add('invalid'); setTimeout(()=>$('secRec').classList.remove('invalid'),500); return; }
   const b=$('sendBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>送信中…';
   try{
@@ -712,7 +754,8 @@ async function send(){
       seconds: R.seconds,
       photoB64: R.photo || '',
       replyTo: S.reply ? S.reply.id : '',
-      replyAll: S.reply ? S.reply.all : false
+      replyAll: S.reply ? S.reply.all : false,
+      category: S.reply ? '返信' : S.category
     };
     const r = await api('sendMessage', S.token, p);
     toast(r.count+'人に送信しました');
@@ -723,7 +766,7 @@ async function send(){
   finally{ b.innerHTML='<i class="bi bi-send-fill"></i>送信する'; updateSend(); }
 }
 function resetCompose(){
-  S.selUsers.clear(); S.selGroups.clear();
+  S.selUsers.clear(); S.selGroups.clear(); S.category=''; renderCatPick();
   $('subject').value=''; $('search').value='';
   clearPhoto(); $('recFallback').hidden=true; resetRec();
   renderGroups(); renderPeople(); renderPicked();
