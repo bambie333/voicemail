@@ -215,6 +215,64 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 .login h1{text-align:center;font-size:1.25rem;font-weight:900;margin:0}
 .login .co{text-align:center;color:var(--sub);font-size:.8rem;margin-bottom:18px}
 
+/* ===== 日付区切り・要約 ===== */
+.day-h{font-size:.78rem;font-weight:900;color:var(--sub);margin:10px 2px 2px;display:flex;align-items:center;gap:8px}
+.day-h::after{content:'';flex:1;height:1px;background:var(--line)}
+.list .day-h:first-child{margin-top:0}
+.ri-sum{font-size:.92rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-item.unread .ri-sum{font-weight:900}
+.msg-sum{font-weight:900;margin-top:6px;line-height:1.5}
+
+/* ===== 連続再生 ===== */
+.bulkplay{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;background:linear-gradient(120deg,#1e3a8a,#2563eb 60%,#0ea5e9);color:#fff;border:0}
+.bulkplay .t{flex:1;font-weight:900;line-height:1.3}
+.bulkplay .t small{display:block;font-weight:400;font-size:.76rem;opacity:.85}
+.bulkplay .btn{background:#fff;color:var(--blue)}
+.player-sheet{position:fixed;inset:0;z-index:35;background:rgba(15,23,42,.45);display:flex;align-items:flex-end}
+.player-sheet .in{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + var(--safe-b));box-shadow:0 -6px 24px rgba(15,23,42,.2);max-height:88vh;overflow:auto}
+.ps-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ps-top .cnt{font-weight:900;color:var(--blue)}
+.ps-top button{margin-left:auto}
+.ps-who{display:flex;gap:10px;align-items:center}
+.ps-who .nm{font-weight:900;font-size:1.05rem;line-height:1.3}
+.ps-ctrl{display:flex;gap:10px;margin-top:12px}
+.ps-ctrl .btn{flex:1}
+.ps-done{text-align:center;padding:24px 10px}
+.ps-done i{font-size:2.6rem;color:var(--ok);display:block;margin-bottom:6px}
+
+/* ===== 送信失敗 ===== */
+.bar .st.ng b{color:var(--ng)}
+
+/* ===== 管理 ===== */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tile{padding:12px 14px}
+.tile .k{font-size:.74rem;color:var(--sub);font-weight:700}
+.tile .v{font-size:1.5rem;font-weight:900;line-height:1.3;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:.78rem;color:var(--sub);font-weight:700}
+.tile.warn .v{color:var(--ng)}
+.utable{width:100%;border-collapse:collapse;font-size:.84rem}
+.utable th{font-size:.7rem;color:var(--sub);font-weight:700;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.utable th:first-child,.utable td:first-child{text-align:left}
+.utable td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.utable td .st{display:block;font-size:.7rem;color:var(--sub)}
+.utable td.hot{color:var(--ng);font-weight:900}
+.catbars{display:flex;flex-direction:column;gap:6px}
+.catbar{display:flex;align-items:center;gap:8px;font-size:.84rem}
+.catbar .nm{width:72px;flex-shrink:0;font-weight:700}
+.catbar .bar-o{flex:1;height:10px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.catbar .bar-o span{display:block;height:100%;background:var(--blue);border-radius:999px}
+.catbar .n{width:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.adm-row{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer}
+.adm-row .nm{font-weight:700;flex:1;min-width:0}
+.adm-row .nm small{display:block;color:var(--sub);font-weight:400;font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-row.off{opacity:.5}
+.sheet{position:fixed;inset:0;z-index:36;background:rgba(15,23,42,.45);display:flex;align-items:flex-end}
+.sheet .in{background:#f8fafc;width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 10px;font-size:1.05rem;font-weight:900;display:flex;align-items:center;gap:8px}
+.sheet h3 button{margin-left:auto}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700}
+.switch input{width:22px;height:22px}
+
 /* ===== トースト・読込 ===== */
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:.88rem;z-index:40;max-width:90vw;box-shadow:var(--sh);display:none}
 .overlay{position:fixed;inset:0;background:rgba(241,245,249,.7);display:none;align-items:center;justify-content:center;z-index:30;flex-direction:column;gap:10px;color:var(--ink2);font-weight:700}
@@ -259,7 +317,8 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
       <div class="tabs">
         <button class="tab active" id="tInbox" onclick="showTab('inbox')"><i class="bi bi-inbox"></i>受信<span id="unread"></span></button>
         <button class="tab" id="tSent" onclick="showTab('sent')"><i class="bi bi-send"></i>送信済み</button>
-        <button class="tab" id="tNew" onclick="showTab('new')"><i class="bi bi-mic"></i>新規作成</button>
+        <button class="tab" id="tNew" onclick="showTab('new')"><i class="bi bi-mic"></i>新規</button>
+        <button class="tab" id="tAdmin" onclick="showTab('admin')" hidden><i class="bi bi-gear"></i>管理</button>
       </div>
     </div>
   </div>
@@ -280,6 +339,16 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 
     <!-- スレッド -->
     <div id="pThread" hidden></div>
+
+    <!-- 管理 -->
+    <div id="pAdmin" hidden>
+      <div class="seg" style="margin-bottom:12px">
+        <button class="on" id="aStats" onclick="adminTab('stats')">集計</button>
+        <button id="aUsers" onclick="adminTab('users')">ユーザー</button>
+        <button id="aGroups" onclick="adminTab('groups')">グループ</button>
+      </div>
+      <div id="adminBody"></div>
+    </div>
 
     <!-- 新規作成・返信 -->
     <div id="pNew" hidden>
@@ -340,6 +409,8 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
   </div>
 </div>
 
+<div class="player-sheet" id="playerSheet" hidden><div class="in" id="playerIn"></div></div>
+<div class="sheet" id="editSheet" hidden onclick="if(event.target===this)closeSheet()"><div class="in" id="editIn"></div></div>
 <div class="overlay" id="overlay"><span class="spin dark"></span><span id="overlayText">読み込み中…</span></div>
 <div class="toast" id="toast"></div>
 
@@ -403,6 +474,7 @@ async function boot(){
     const d = await api('init', S.token);
     S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他']; renderCatPick(); renderCatFilter();
     $('meName').textContent = d.me.name;
+    $('tAdmin').hidden = !d.me.admin;
     $('vLogin').hidden=true; $('vApp').hidden=false;
     buildStoreSeg(); renderGroups(); renderPeople(); updateSend();
     await loadInbox();
@@ -439,16 +511,18 @@ function refresh(){
 /* ================= タブ ================= */
 function showTab(t){
   S.tab=t;
-  [['inbox','tInbox'],['sent','tSent'],['new','tNew']].forEach(([k,id])=>$(id).classList.toggle('active',k===t));
+  [['inbox','tInbox'],['sent','tSent'],['new','tNew'],['admin','tAdmin']].forEach(([k,id])=>$(id).classList.toggle('active',k===t));
   $('pInbox').hidden = t!=='inbox';
   $('pSent').hidden  = t!=='sent';
   $('pNew').hidden   = t!=='new';
+  $('pAdmin').hidden = t!=='admin';
   $('pThread').hidden = true;
   $('barSend').hidden = t!=='new';
   $('barThread').hidden = true;
   if(t==='inbox') loadInbox();
   if(t==='sent') loadSent();
   if(t==='new'){ if(!S.reply) setReply(null); updateSend(); }
+  if(t==='admin') adminTab(S.adminTab||'stats');
   window.scrollTo(0,0);
 }
 
@@ -482,7 +556,9 @@ async function loadInbox(){
 function renderInbox(){
   let list = S.filter==='unread' ? S.inbox.filter(m=>!m.heard) : S.inbox;
   if(S.catFilter) list = list.filter(m=>(m.category||(m.replyTo?'返信':''))===S.catFilter);
-  $('inboxList').innerHTML = list.length ? list.map(m=>`
+  const unheardAll = S.inbox.filter(m=>!m.heard);
+  const bp = unheardAll.length ? `<div class="card bulkplay"><i class="bi bi-collection-play-fill" style="font-size:1.5rem"></i><div class="t">未聴をまとめて聞く<small>${unheardAll.length}件・古い順に続けて再生</small></div><button class="btn btn-sm" onclick="startBulk()"><i class="bi bi-play-fill"></i>再生</button></div>` : '';
+  $('inboxList').innerHTML = bp + (list.length ? withDays(list, m=>`
     <div class="card row-item ${m.heard?'':'unread'}" onclick="openThread('${esc(m.id)}')">
       <div class="av ${m.heard?'':'blue'}">${initial(m.senderName)}</div>
       <div class="ri-body">
@@ -491,18 +567,37 @@ function renderInbox(){
           ${m.heard?'':'<span class="badge b-new">未聴</span>'}
           <span class="ri-time">${esc(shortDate(m.date))}</span>
         </div>
-        ${m.subject?`<div class="ri-sub">${m.replyTo?'<i class="bi bi-reply-fill" style="color:var(--sub)"></i> ':''}${esc(m.subject)}</div>`:''}
-        <div class="ri-snip">${m.replyTo&&!m.subject?'<i class="bi bi-reply-fill"></i> ':''}${m.transcript?esc(m.transcript):'（文字おこし作成中）'}</div>
+        ${sumLine(m)}
+        <div class="ri-snip">${m.replyTo&&!(m.summary||m.subject)?'<i class="bi bi-reply-fill"></i> ':''}${m.transcript?esc(m.transcript):'（文字おこし作成中）'}</div>
         <div class="ri-foot">
           ${catBadge(m.category||(m.replyTo?'返信':''))}
           <span class="badge b-gray"><i class="bi bi-play-circle"></i>${secStr(m.seconds)}</span>
           ${m.hasPhoto?'<span class="badge b-gray"><i class="bi bi-image"></i>写真</span>':''}
         </div>
       </div>
-    </div>`).join('')
-    : `<div class="card empty"><i class="bi bi-inbox"></i>${(S.filter==='unread'||S.catFilter)?'条件に合うボイスメールはありません':'受信したボイスメールはありません'}</div>`;
+    </div>`)
+    : `<div class="card empty"><i class="bi bi-inbox"></i>${(S.filter==='unread'||S.catFilter)?'条件に合うボイスメールはありません':'受信したボイスメールはありません'}</div>`);
   if(S.inbox.some(m=>m.heard)) $('inboxList').insertAdjacentHTML('beforeend',
     '<div class="bulk"><button class="btn btn-danger btn-sm" onclick="deleteHeardAll()"><i class="bi bi-trash3"></i>聞いたものをまとめて削除</button></div>');
+}
+
+/* ---- 日付区切り ---- */
+function dayKey(d){
+  if(!d) return 'それ以前';
+  const p=d.split(/[\/ :]/), dt=new Date(+p[0],+p[1]-1,+p[2]);
+  const t=new Date(); t.setHours(0,0,0,0);
+  const diff=Math.round((t-dt)/86400000);
+  return diff<=0?'今日':diff===1?'昨日':'それ以前';
+}
+function withDays(list, render){
+  let last='', html='';
+  list.forEach(m=>{ const k=dayKey(m.date); if(k!==last){ html+=`<div class="day-h">${k}</div>`; last=k; } html+=render(m); });
+  return html;
+}
+function sumLine(m){
+  // 一覧の主行：要約 → 件名 → なし
+  const s = m.summary || m.subject || '';
+  return s ? `<div class="ri-sum">${m.replyTo?'<i class="bi bi-reply-fill" style="color:var(--sub)"></i> ':''}${esc(s)}</div>` : '';
 }
 
 /* ================= 送信済み ================= */
@@ -510,7 +605,7 @@ async function loadSent(){
   $('sentList').innerHTML='<div class="empty"><span class="spin dark"></span></div>';
   try{
     S.sent = await api('listSent', S.token);
-    $('sentList').innerHTML = S.sent.length ? S.sent.map(m=>{
+    $('sentList').innerHTML = S.sent.length ? withDays(S.sent, m=>{
       const pct = m.total ? Math.round(m.heardCount/m.total*100) : 0;
       const done = m.total && m.heardCount===m.total;
       return `
@@ -518,6 +613,7 @@ async function loadSent(){
         <div class="av blue"><i class="bi bi-send-fill" style="font-size:1rem"></i></div>
         <div class="ri-body">
           <div class="ri-top"><span class="ri-name">${esc(m.label)}</span><span class="ri-time">${esc(shortDate(m.date))}</span></div>
+          ${sumLine(m)}
           <div class="ri-snip">${m.transcript?esc(m.transcript):'（文字おこし作成中）'}</div>
           <div class="ri-foot">
             ${catBadge(m.category||(m.replyTo?'返信':''))}
@@ -526,7 +622,7 @@ async function loadSent(){
             <span class="badge b-gray"><i class="bi bi-play-circle"></i>${secStr(m.seconds)}</span>
           </div>
         </div>
-      </div>`;}).join('')
+      </div>`;})
       : '<div class="card empty"><i class="bi bi-send"></i>送信したボイスメールはありません</div>';
   }catch(e){ toast(e.message); }
 }
@@ -537,7 +633,7 @@ async function openThread(id){
     overlay(true,'読み込み中…');
     const d = await api('getThread', S.token, id);
     S.thread = d;
-    ['pInbox','pSent','pNew'].forEach(p=>$(p).hidden=true);
+    ['pInbox','pSent','pNew','pAdmin'].forEach(p=>$(p).hidden=true);
     $('barSend').hidden=true;
     const back = S.tab==='sent' ? 'sent' : 'inbox';
     $('pThread').innerHTML = `
@@ -556,6 +652,7 @@ async function openThread(id){
           </div>
           <div style="margin-top:8px">${catBadge(m.category||(m.replyTo?'返信':''))}</div>
           ${m.subject?`<div class="msg-subj" style="margin-top:4px">${esc(m.subject)}</div>`:''}
+          ${m.summary?`<div class="msg-sum">${esc(m.summary)}</div>`:''}
           <div class="player" id="pl_${esc(m.id)}">
             <button class="btn btn-primary btn-block" onclick="play('${esc(m.id)}',${m.heard?'true':'false'})"><i class="bi bi-play-fill"></i>再生する（${secStr(m.seconds)}）</button>
           </div>
@@ -564,7 +661,8 @@ async function openThread(id){
           ${m.isMine?`<details class="heard">
             <summary><i class="bi bi-headphones"></i>既聴 ${heardN} / ${m.recipients.length}<i class="bi bi-chevron-down" style="font-size:.75rem"></i></summary>
             <ul>${m.recipients.map(r=>`<li><i class="bi ${r.heardAt?'bi-check-circle-fill':'bi-circle'}" style="color:${r.heardAt?'var(--ok)':'#cbd5e1'}"></i>${esc(r.name)}<span class="t">${r.heardAt?esc(shortDate(r.heardAt)):'未聴'}</span></li>`).join('')}</ul>
-          </details>`:''}
+          </details>
+          ${heardN<m.recipients.length?`<button class="btn btn-soft btn-sm btn-block" style="margin-top:8px" onclick="remind('${esc(m.id)}',${m.recipients.length-heardN})"><i class="bi bi-bell"></i>未聴の${m.recipients.length-heardN}人にChatworkで催促</button>`:''}`:''}
         </div>`;}).join('')}`;
     $('pThread').hidden=false;
 
@@ -699,7 +797,7 @@ function startReply(id, all){
   const m = S.thread ? S.thread.items.find(x=>x.id===id) : null;
   setReply({id, all, to: m ? (m.isMine ? m.label : (all ? m.senderName+' ほか全員' : m.senderName)) : ''});
   S.tab='new';
-  [['inbox','tInbox'],['sent','tSent'],['new','tNew']].forEach(([k,i])=>$(i).classList.toggle('active',k==='new'));
+  [['inbox','tInbox'],['sent','tSent'],['new','tNew'],['admin','tAdmin']].forEach(([k,i])=>$(i).classList.toggle('active',k==='new'));
   $('pThread').hidden=true; $('barThread').hidden=true;
   $('pNew').hidden=false; $('barSend').hidden=false;
   updateSend(); window.scrollTo(0,0);
@@ -761,7 +859,8 @@ function showRecDone(){
   updateSend();
 }
 function resetRec(){
-  R.blob=null; R.seconds=0;
+  R.blob=null; R.seconds=0; R.clientId=''; S.sendFailed=false;
+  if($('sendBtn')) $('sendBtn').innerHTML='<i class="bi bi-send-fill"></i>送信する';
   $('recTime').innerHTML='0:00 <small>/ 3:00</small>';
   $('recUi').hidden=false; $('recDone').hidden=true; $('prevAudio').removeAttribute('src');
   updateSend();
@@ -802,6 +901,7 @@ function updateSend(){
   const left=[]; if(needTo) left.push('宛先'); if(needCat) left.push('種類'); if(needRec) left.push('録音');
   const st=$('sendState');
   if(left.length){ st.className='st'; st.innerHTML='<b>あと'+left.length+'項目</b>'+left.join('・'); }
+  else if(S.sendFailed){ st.className='st ng'; st.innerHTML='<b><i class="bi bi-exclamation-triangle-fill"></i> 送信できませんでした</b>録音は残っています。電波の良い場所で再送してください'; }
   else { st.className='st ok'; st.innerHTML='<b><i class="bi bi-check-circle-fill"></i> 送信できます</b>'+(S.reply?'返信':$('toCount').textContent+'に送信'); }
   $('sendBtn').disabled = left.length>0;
 }
@@ -820,21 +920,253 @@ async function send(){
       photoB64: R.photo || '',
       replyTo: S.reply ? S.reply.id : '',
       replyAll: S.reply ? S.reply.all : false,
-      category: S.reply ? '返信' : S.category
+      category: S.reply ? '返信' : S.category,
+      clientId: R.clientId || (R.clientId = 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8))
     };
     const r = await api('sendMessage', S.token, p);
+    S.sendFailed=false;
     toast(r.count+'人に送信しました');
     const wasReply=!!S.reply;
     resetCompose(); setReply(null);
     if(wasReply){ await openThread(r.id); } else { showTab('sent'); }
-  }catch(e){ toast(e.message); }
-  finally{ b.innerHTML='<i class="bi bi-send-fill"></i>送信する'; updateSend(); }
+  }catch(e){ S.sendFailed=true; toast(e.message); }
+  finally{ b.innerHTML = S.sendFailed ? '<i class="bi bi-arrow-repeat"></i>もう一度送る' : '<i class="bi bi-send-fill"></i>送信する'; updateSend(); }
 }
 function resetCompose(){
+  S.sendFailed=false; R.clientId=''; $('sendBtn').innerHTML='<i class="bi bi-send-fill"></i>送信する';
   S.selUsers.clear(); S.selGroups.clear(); S.category=''; renderCatPick();
   $('search').value='';
   clearPhoto(); $('recFallback').hidden=true; resetRec();
   renderGroups(); renderPeople(); renderPicked();
+}
+
+/* ================= 未聴の連続再生 ================= */
+const P = { list:[], i:0, audio:null, cache:{} };
+function startBulk(){
+  P.list = S.inbox.filter(m=>!m.heard).slice().reverse();   // 古い順
+  if(!P.list.length) return toast('未聴のボイスメールはありません');
+  P.i=0; P.cache={};
+  P.audio = new Audio(); P.audio.playsInline=true; P.audio.preservesPitch=true;
+  P.audio.addEventListener('ended', ()=>{ if(P.playing) bulkGo(1); });
+  // iPhoneは「ボタンを押した瞬間」に再生を始めないと自動再生できないため、ここで一度鳴らす準備をする
+  P.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  P.audio.play().catch(()=>{});
+  $('playerSheet').hidden=false;
+  bulkShow();
+}
+async function bulkLoad(m){
+  if(!P.cache[m.id]) P.cache[m.id] = api('getAudio', S.token, m.id).then(a=>b64ToUrl(a.b64,a.mime));
+  return P.cache[m.id];
+}
+async function bulkShow(){
+  P.playing=false;
+  const m=P.list[P.i];
+  if(!m){ return bulkDone(); }
+  $('playerIn').innerHTML = `
+    <div class="ps-top"><span class="cnt"><i class="bi bi-collection-play-fill"></i> ${P.i+1} / ${P.list.length}</span>
+      <button class="btn btn-soft btn-sm" onclick="bulkClose()"><i class="bi bi-x-lg"></i>閉じる</button></div>
+    <div class="ps-who"><div class="av blue">${initial(m.senderName)}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(m.senderName)}</div><div class="hint">${esc(shortDate(m.date))}　${secStr(m.seconds)}</div></div>${catBadge(m.category)}</div>
+    ${m.summary?`<div class="msg-sum">${esc(m.summary)}</div>`:''}
+    <div class="tr"><div class="tr-h"><i class="bi bi-chat-left-text"></i>文字おこし</div><div class="tr-t">${m.transcript?esc(m.transcript):'作成中です'}</div></div>
+    <div id="psState" class="hint" style="margin-top:10px"><span class="spin dark"></span> 読み込み中…</div>
+    ${speedHtml()}
+    <div class="ps-ctrl">
+      <button class="btn btn-soft" onclick="bulkGo(-1)" ${P.i===0?'disabled':''}><i class="bi bi-skip-start-fill"></i>前へ</button>
+      <button class="btn btn-primary" id="psPause" onclick="bulkToggle()"><i class="bi bi-pause-fill"></i>一時停止</button>
+      <button class="btn btn-soft" onclick="bulkGo(1)">次へ<i class="bi bi-skip-end-fill"></i></button>
+    </div>`;
+  try{
+    const url = await bulkLoad(m);
+    if(P.list[P.i]!==m) return;                 // 読み込み中に次へ進んだ場合
+    P.audio.src=url; P.audio.playbackRate=getRate(); P.playing=true;
+    await P.audio.play().catch(()=>{ $('psPause').innerHTML='<i class="bi bi-play-fill"></i>再生'; });
+    P.audio.playbackRate=getRate();
+    $('psState').innerHTML='<i class="bi bi-volume-up-fill"></i> 再生中';
+    if(!m.heard){ m.heard=true; api('markHeard', S.token, m.id).catch(()=>{}); }
+    const nx=P.list[P.i+1]; if(nx) bulkLoad(nx).catch(()=>{});   // 次を先読み
+  }catch(e){ $('psState').textContent='読み込めませんでした：'+e.message; }
+}
+function bulkGo(d){ P.i=Math.max(0,P.i+d); bulkShow(); }
+function bulkToggle(){
+  if(!P.audio) return;
+  if(P.audio.paused){ P.audio.play(); $('psPause').innerHTML='<i class="bi bi-pause-fill"></i>一時停止'; }
+  else { P.audio.pause(); $('psPause').innerHTML='<i class="bi bi-play-fill"></i>再生'; }
+}
+function bulkDone(){
+  $('playerIn').innerHTML=`<div class="ps-done"><i class="bi bi-check-circle-fill"></i><b>未聴はすべて聞きました</b>
+    <div class="hint" style="margin-top:4px">${P.list.length}件</div>
+    <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="bulkClose()">受信箱に戻る</button></div>`;
+}
+function bulkClose(){
+  if(P.audio){ P.audio.pause(); P.audio=null; }
+  Object.values(P.cache).forEach(pr=>pr.then(u=>URL.revokeObjectURL(u)).catch(()=>{}));
+  $('playerSheet').hidden=true;
+  loadInbox();
+}
+// 速度ボタンは連続再生中のプレーヤーにも効かせる
+const _setRate = setRate;
+setRate = function(r){ _setRate(r); if(P.audio) P.audio.playbackRate=r; };
+
+/* ================= 催促 ================= */
+async function remind(id, n){
+  if(!confirm('未聴の'+n+'人に、Chatworkで催促を送りますか？')) return;
+  try{
+    overlay(true,'送信中…');
+    const r = await api('remindUnheard', S.token, id);
+    toast(r.sent+'人に催促を送りました' + (r.noRoom.length ? '（通知先未設定：'+r.noRoom.join('、')+'）' : ''));
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
+}
+
+/* ================= 管理 ================= */
+S.adminTab='stats'; S.statDays=30; S.aUsers=[]; S.aGroups=[];
+function adminTab(t){
+  S.adminTab=t;
+  [['stats','aStats'],['users','aUsers'],['groups','aGroups']].forEach(([k,id])=>$(id).classList.toggle('on',k===t));
+  if(t==='stats') loadStats();
+  if(t==='users') loadAdminUsers();
+  if(t==='groups') loadAdminGroups();
+}
+async function loadStats(){
+  $('adminBody').innerHTML='<div class="empty"><span class="spin dark"></span></div>';
+  try{
+    const d = await api('adminStats', S.token, S.statDays);
+    const per = d.users.slice().sort((a,b)=>b.unheard-a.unheard || (a.rate??101)-(b.rate??101));
+    const cats = Object.entries(d.categories).sort((a,b)=>b[1]-a[1]);
+    const max = Math.max(1,...cats.map(c=>c[1]));
+    $('adminBody').innerHTML = `
+      <div class="seg" style="margin-bottom:12px">
+        ${[[7,'7日'],[30,'30日'],[90,'90日'],[0,'全期間']].map(([v,l])=>`<button class="${S.statDays===v?'on':''}" onclick="S.statDays=${v};loadStats()">${l}</button>`).join('')}
+      </div>
+      <div class="tiles">
+        <div class="card tile"><div class="k">送信されたボイスメール</div><div class="v">${d.messages}<small> 件</small></div></div>
+        <div class="card tile"><div class="k">全体の既聴率</div><div class="v">${d.rate==null?'—':d.rate+'<small> %</small>'}</div></div>
+        <div class="card tile warn"><div class="k">未聴（聞かずに削除を含む）</div><div class="v">${d.unheard}<small> 件</small></div></div>
+        <div class="card tile warn"><div class="k">うち 聞かずに削除</div><div class="v">${d.deletedUnheard}<small> 件</small></div></div>
+      </div>
+      <div class="card sec">
+        <div class="sec-h"><h2>カテゴリー別</h2></div>
+        ${cats.length?`<div class="catbars">${cats.map(([c,n])=>`<div class="catbar"><span class="nm">${esc(c)}</span><span class="bar-o"><span style="width:${n/max*100}%"></span></span><span class="n">${n}</span></div>`).join('')}</div>`:'<div class="hint">まだありません</div>'}
+      </div>
+      <div class="card sec" style="overflow-x:auto">
+        <div class="sec-h"><h2>人別</h2><span class="right hint">未聴の多い順</span></div>
+        <table class="utable"><thead><tr><th>名前</th><th>受信</th><th>未聴</th><th>聞かず削除</th><th>既聴率</th><th>送信</th></tr></thead><tbody>
+        ${per.map(u=>`<tr><td>${esc(u.name)}<span class="st">${esc(u.store)}</span></td><td>${u.received}</td><td class="${u.unheard?'hot':''}">${u.unheard}</td><td class="${u.deletedUnheard?'hot':''}">${u.deletedUnheard}</td><td>${u.rate==null?'—':u.rate+'%'}</td><td>${u.sent}</td></tr>`).join('')}
+        </tbody></table>
+        <div class="hint" style="margin-top:8px">「未聴」には、聞かずに削除したものも含みます</div>
+      </div>`;
+  }catch(e){ $('adminBody').innerHTML=''; toast(e.message); }
+}
+async function loadAdminUsers(){
+  $('adminBody').innerHTML='<div class="empty"><span class="spin dark"></span></div>';
+  try{
+    S.aUsers = await api('adminListUsers', S.token);
+    $('adminBody').innerHTML = `
+      <button class="btn btn-primary btn-block" style="margin-bottom:10px" onclick="editUser('')"><i class="bi bi-person-plus-fill"></i>ユーザーを追加</button>
+      <div class="list">${S.aUsers.map(u=>`
+        <div class="card adm-row ${u.active?'':'off'}" onclick="editUser('${esc(u.id)}')">
+          <div class="av sm ${u.admin?'blue':''}">${initial(u.name)}</div>
+          <div class="nm">${esc(u.name)}${u.admin?' <span class="badge b-gray">管理者</span>':''}<small>${esc(u.id)}・${esc(u.store||'店舗なし')}${u.active?'':'・無効'}</small></div>
+          ${u.hasPin?'<span class="badge b-ok">PIN済</span>':'<span class="badge b-warn">PIN未設定</span>'}
+          <i class="bi bi-chevron-right" style="color:var(--sub)"></i>
+        </div>`).join('')}</div>`;
+  }catch(e){ $('adminBody').innerHTML=''; toast(e.message); }
+}
+function closeSheet(){ $('editSheet').hidden=true; }
+function field(id,label,val,attrs=''){ return `<label class="lbl">${label}</label><input id="${id}" class="inp" value="${esc(val||'')}" ${attrs}>`; }
+function editUser(id){
+  const u = S.aUsers.find(x=>x.id===id) || {id:'',name:'',store:'',active:true,cwId:'',room:'',admin:false,hasPin:false};
+  const isNew=!id;
+  const stores=[...new Set(S.aUsers.map(x=>x.store).filter(Boolean))];
+  $('editIn').innerHTML = `
+    <h3><i class="bi bi-person-fill"></i>${isNew?'ユーザーを追加':'ユーザーを編集'}<button class="btn btn-soft btn-sm" onclick="closeSheet()"><i class="bi bi-x-lg"></i></button></h3>
+    <div class="card sec">
+      ${field('fuId','社員番号',u.id, isNew?'inputmode="numeric"':'disabled')}
+      ${field('fuName','氏名',u.name)}
+      ${field('fuStore','店舗',u.store,'list="storeList"')}<datalist id="storeList">${stores.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+      ${field('fuPin','PIN（'+(u.hasPin?'変更するときだけ入力':'4〜8桁の数字')+'）','','inputmode="numeric" autocomplete="off"')}
+      ${field('fuCw','ChatworkアカウントID（任意）',u.cwId,'inputmode="numeric"')}
+      ${field('fuRoom','通知ルームID（任意）',u.room,'inputmode="numeric"')}
+      <div class="hint" style="margin-top:4px">通知ルームIDは、Chatworkの部屋のURL末尾「#!rid○○○」の数字です（アカウントIDとは別です）</div>
+      <label class="switch">有効（ログインできる）<input type="checkbox" id="fuActive" ${u.active?'checked':''}></label>
+      <label class="switch" style="border-bottom:0">管理者<input type="checkbox" id="fuAdmin" ${u.admin?'checked':''}></label>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" onclick="saveUser(${isNew})"><i class="bi bi-check-lg"></i>保存する</button>`;
+  $('editSheet').hidden=false;
+}
+async function saveUser(isNew){
+  const u={ id:$('fuId').value.trim(), name:$('fuName').value.trim(), store:$('fuStore').value.trim(), pin:$('fuPin').value.trim(),
+    cwId:$('fuCw').value.trim(), room:$('fuRoom').value.trim(), active:$('fuActive').checked, admin:$('fuAdmin').checked };
+  if(isNew && !u.pin) return toast('新しいユーザーにはPINを入れてください');
+  try{
+    overlay(true,'保存中…');
+    await api('adminSaveUser', S.token, u, isNew);
+    closeSheet(); toast('保存しました');
+    await loadAdminUsers();
+    const d = await api('init', S.token); S.users=d.users; S.groups=d.groups; buildStoreSeg(); renderGroups(); renderPeople();
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
+}
+async function loadAdminGroups(){
+  $('adminBody').innerHTML='<div class="empty"><span class="spin dark"></span></div>';
+  try{
+    [S.aGroups, S.aUsers] = await Promise.all([api('adminListGroups', S.token), api('adminListUsers', S.token)]);
+    const nameOf=id=>{ const u=S.aUsers.find(x=>x.id===id); return u?u.name:id; };
+    $('adminBody').innerHTML = `
+      <button class="btn btn-primary btn-block" style="margin-bottom:10px" onclick="editGroup(-1)"><i class="bi bi-people-fill"></i>グループを追加</button>
+      <div class="list">${S.aGroups.map((g,i)=>`
+        <div class="card adm-row" onclick="editGroup(${i})">
+          <div class="av sm blue"><i class="bi bi-people-fill"></i></div>
+          <div class="nm">${esc(g.name)} <span class="badge b-gray">${g.members.length}人</span><small>${esc(g.members.map(nameOf).join('、'))}</small></div>
+          ${g.room?'<span class="badge b-ok">通知あり</span>':'<span class="badge b-gray">通知なし</span>'}
+          <i class="bi bi-chevron-right" style="color:var(--sub)"></i>
+        </div>`).join('')}</div>`;
+  }catch(e){ $('adminBody').innerHTML=''; toast(e.message); }
+}
+let G = { sel:new Set(), orig:'' };
+function editGroup(i){
+  const g = S.aGroups[i] || {name:'',members:[],room:''};
+  G.sel = new Set(g.members); G.orig = i>=0 ? g.name : '';
+  $('editIn').innerHTML = `
+    <h3><i class="bi bi-people-fill"></i>${i<0?'グループを追加':'グループを編集'}<button class="btn btn-soft btn-sm" onclick="closeSheet()"><i class="bi bi-x-lg"></i></button></h3>
+    <div class="card sec">
+      ${field('fgName','グループ名',g.name)}
+      ${field('fgRoom','通知ルームID（任意）',g.room,'inputmode="numeric"')}
+      <label class="lbl">メンバー <span class="hint" id="fgCnt"></span></label>
+      <div class="people" id="fgPeople"></div>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" onclick="saveGroup()"><i class="bi bi-check-lg"></i>保存する</button>
+    ${i>=0?`<button class="btn btn-danger btn-block" style="margin-top:10px" onclick="deleteGroup()"><i class="bi bi-trash3"></i>このグループを削除</button>`:''}`;
+  renderGroupPeople();
+  $('editSheet').hidden=false;
+}
+function renderGroupPeople(){
+  const by={}; S.aUsers.filter(u=>u.active).forEach(u=>{ const k=u.store||'その他'; (by[k]=by[k]||[]).push(u); });
+  $('fgPeople').innerHTML = Object.keys(by).map(k=>`<div class="grp"><div class="gh">${esc(k)}</div><div class="pills">${
+    by[k].map(u=>`<button class="pp ${G.sel.has(u.id)?'on':''}" onclick="G.sel.has('${esc(u.id)}')?G.sel.delete('${esc(u.id)}'):G.sel.add('${esc(u.id)}');renderGroupPeople()"><span class="av">${G.sel.has(u.id)?'<i class="bi bi-check-lg"></i>':initial(u.name)}</span>${esc(u.name)}</button>`).join('')}</div></div>`).join('');
+  $('fgCnt').textContent = G.sel.size+'人';
+}
+async function saveGroup(){
+  try{
+    overlay(true,'保存中…');
+    await api('adminSaveGroup', S.token, {name:$('fgName').value.trim(), room:$('fgRoom').value.trim(), members:[...G.sel]}, G.orig);
+    closeSheet(); toast('保存しました');
+    await loadAdminGroups();
+    const d = await api('init', S.token); S.groups=d.groups; renderGroups();
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
+}
+async function deleteGroup(){
+  if(!confirm('グループ「'+G.orig+'」を削除しますか？\n（メンバーのユーザーは消えません）')) return;
+  try{
+    overlay(true,'削除中…');
+    await api('adminDeleteGroup', S.token, G.orig);
+    closeSheet(); toast('削除しました');
+    await loadAdminGroups();
+    const d = await api('init', S.token); S.groups=d.groups; renderGroups();
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
 }
 
 /* 受信タブを開いている間は1分ごとに更新 */
