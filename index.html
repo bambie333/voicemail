@@ -478,12 +478,14 @@ async function boot(){
     const d = await api('init', S.token);
     applyInit(d);
     try{ store('vm_cache', JSON.stringify(d)); }catch(e){}
+    pushBoot();
     if(S.pendingMsg){ const id=S.pendingMsg; S.pendingMsg=''; await openThread(id); }
     restoreDraft();
   }catch(e){ toast(e.message); }
   finally{ overlay(false); }
 }
 function applyInit(d){
+  if(d.pushKey) S.pushKey=d.pushKey;
   S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他'];
   renderCatPick(); renderCatFilter();
   $('meName').textContent = d.me.name;
@@ -509,7 +511,9 @@ async function doLogin(){
 }
 async function doLogout(){
   if(!confirm('ログアウトしますか？')) return;
+  try{ const sub = await pushSub(); if(sub){ await api('removePush', S.token, sub.endpoint); await sub.unsubscribe(); } }catch(e){}
   try{ await api('logout', S.token); }catch(e){}
+  try{ (await caches.open('vm-meta')).delete('meta'); if(navigator.clearAppBadge) navigator.clearAppBadge(); }catch(e){}
   forceLogin();
 }
 function refresh(){
@@ -570,6 +574,8 @@ function setInbox(list){
 function updateBadge(){
   const n = S.inbox.filter(m=>!m.heard).length;
   $('unread').innerHTML = n ? '<span class="cnt">'+n+'</span>' : '';
+  // ホーム画面のアイコンに未聴件数
+  try{ if(navigator.setAppBadge){ n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } }catch(e){}
 }
 /* ---- 音声の先読みとキャッシュ（同じ音声を何度も取りに行かない） ---- */
 const AUD = {};
@@ -593,7 +599,7 @@ function renderInbox(){
   if(S.catFilter) list = list.filter(m=>(m.category||(m.replyTo?'返信':''))===S.catFilter);
   const unheardAll = S.inbox.filter(m=>!m.heard);
   const bp = unheardAll.length ? `<div class="card bulkplay"><i class="bi bi-collection-play-fill" style="font-size:1.5rem"></i><div class="t">未聴をまとめて聞く<small>${unheardAll.length}件・古い順に続けて再生</small></div><button class="btn btn-sm" onclick="startBulk()"><i class="bi bi-play-fill"></i>再生</button></div>` : '';
-  $('inboxList').innerHTML = bp + (list.length ? withDays(list, m=>`
+  $('inboxList').innerHTML = pushCard() + bp + (list.length ? withDays(list, m=>`
     <div class="card row-item ${m.heard?'':'unread'}" onclick="openThread('${esc(m.id)}')">
       <div class="av ${m.heard?'':'blue'}">${initial(m.senderName)}</div>
       <div class="ri-body">
@@ -1009,6 +1015,68 @@ function resetCompose(){
   clearPhoto(); $('recFallback').hidden=true; resetRec();
   renderGroups(); renderPeople(); renderPicked();
 }
+
+/* ================= スマホへの通知（プッシュ） ================= */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const isStandalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true;
+const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null;
+async function swReady(){
+  if(swReg) return swReg;
+  if(!('serviceWorker' in navigator)) return null;
+  swReg = await navigator.serviceWorker.register('sw.js');
+  return swReg;
+}
+async function pushSub(){ const r=await swReady(); return r && r.pushManager ? r.pushManager.getSubscription() : null; }
+async function saveMeta(){
+  try{ const c=await caches.open('vm-meta'); await c.put('meta', new Response(JSON.stringify({token:S.token, api:API_URL}))); }catch(e){}
+}
+function b64uToU8(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); s+= '='.repeat((4-s.length%4)%4); const b=atob(s); return Uint8Array.from(b,c=>c.charCodeAt(0)); }
+function deviceName(){ const u=navigator.userAgent; return (isIOS?'iPhone':/Android/.test(u)?'Android':'PC') + (isStandalone?'（ホーム画面）':''); }
+async function pushBoot(){
+  try{
+    await saveMeta();
+    await swReady();
+    if(pushOK && Notification.permission==='granted'){
+      // 端末の登録が消えていたら作り直し、1日1回はサーバーにも登録し直す
+      let sub = await pushSub();
+      if(!sub && S.pushKey) sub = await swReg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(S.pushKey)});
+      const last = +store('vm_push_at') || 0;
+      if(sub && Date.now()-last > 86400000){ await api('savePush', S.token, sub.endpoint, deviceName()); store('vm_push_at', String(Date.now())); }
+    }
+  }catch(e){ console.log('push boot', e); }
+  if(S.tab==='inbox') renderInbox();
+}
+function pushCard(){
+  if(store('vm_push_hide')==='1') return '';
+  if(isIOS && !isStandalone) return `<div class="notice info"><i class="bi bi-bell"></i><div style="flex:1">新着の通知を受け取るには、Safariの共有ボタンから<b>「ホーム画面に追加」</b>して、ホーム画面のアイコンから開いてください</div><button class="btn btn-soft btn-sm" onclick="store('vm_push_hide','1');renderInbox()">閉じる</button></div>`;
+  if(!pushOK) return '';
+  if(Notification.permission==='granted') return '';
+  if(Notification.permission==='denied') return `<div class="notice warn"><i class="bi bi-bell-slash"></i><div style="flex:1">通知がオフになっています。スマホの設定 → 通知 から「ボイスメール」を許可してください</div><button class="btn btn-soft btn-sm" onclick="store('vm_push_hide','1');renderInbox()">閉じる</button></div>`;
+  return `<div class="card bulkplay" style="background:linear-gradient(120deg,#0f766e,#059669)"><i class="bi bi-bell-fill" style="font-size:1.5rem"></i><div class="t">新着をスマホに通知<small>届いたらポップアップとアイコンの数字でお知らせ</small></div><button class="btn btn-sm" style="color:#059669" onclick="enablePush()">オンにする</button></div>`;
+}
+async function enablePush(){
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm!=='granted'){ toast('通知が許可されませんでした'); renderInbox(); return; }
+    overlay(true,'通知を設定中…');
+    await swReady(); await saveMeta();
+    if(!S.pushKey){ const d=await api('init', S.token); S.pushKey=d.pushKey; }
+    let sub = await pushSub();
+    if(!sub) sub = await swReg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(S.pushKey)});
+    await api('savePush', S.token, sub.endpoint, deviceName());
+    store('vm_push_at', String(Date.now()));
+    toast('通知をオンにしました');
+    updateBadge();
+  }catch(e){ toast('通知の設定に失敗しました：'+e.message); }
+  finally{ overlay(false); renderInbox(); }
+}
+// 通知をタップしたとき、開いているアプリにそのボイスメールを表示
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e=>{
+  if(e.data && e.data.type==='open' && e.data.id && S.token){ loadInbox(); openThread(e.data.id); }
+});
+// アプリに戻ってきたら受信箱を更新
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && S.token && S.tab==='inbox' && $('pThread').hidden) loadInbox(); });
 
 /* ================= 未送信の録音を端末に保存（アプリを閉じても消えない） ================= */
 function idb(){
