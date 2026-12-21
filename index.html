@@ -703,7 +703,7 @@ async function play(id, heard){
       api('markHeard', S.token, id).then(()=>loadInboxSilently()).catch(()=>{});
       const t=S.thread&&S.thread.items.find(x=>x.id===id); if(t) t.heard=true;
     }, {once:true});
-    au.play().catch(()=>{});
+    applyOut(); au.play().catch(()=>{});
   }catch(e){ box.innerHTML=''; toast(e.message); }
 }
 /* ---- 再生速度 ---- */
@@ -712,7 +712,33 @@ function getRate(){ const r=parseFloat(store('vm_rate')); return RATES.indexOf(r
 function speedHtml(){
   const cur=getRate();
   return '<div class="speed"><span class="k"><i class="bi bi-speedometer2"></i> 速度</span><div class="seg">' +
-    RATES.map(r=>`<button class="${r===cur?'on':''}" data-rate="${r}" onclick="setRate(${r})">${r}x</button>`).join('') + '</div></div>';
+    RATES.map(r=>`<button class="${r===cur?'on':''}" data-rate="${r}" onclick="setRate(${r})">${r}x</button>`).join('') + '</div></div>' + outHtml();
+}
+
+/* ---- 出力先（スピーカー／受話口）：iPhone（Safari の Audio Session 対応版）のみ ---- */
+function canRoute(){ return !!(navigator.audioSession && 'type' in navigator.audioSession); }
+function getOut(){ return store('vm_out')==='receiver' ? 'receiver' : 'speaker'; }
+function applyOut(){
+  if(!canRoute()) return;
+  try{ navigator.audioSession.type = getOut()==='receiver' ? 'play-and-record' : 'playback'; }catch(e){}
+}
+function outHtml(){
+  if(!canRoute()) return '';
+  const o=getOut();
+  return '<div class="speed"><span class="k"><i class="bi bi-ear"></i> 出力</span><div class="seg">' +
+    `<button class="${o==='speaker'?'on':''}" data-out="speaker" onclick="setOut('speaker')"><i class="bi bi-volume-up-fill"></i> スピーカー</button>` +
+    `<button class="${o==='receiver'?'on':''}" data-out="receiver" onclick="setOut('receiver')"><i class="bi bi-telephone-fill"></i> 受話口</button>` +
+    '</div></div>';
+}
+function setOut(o){
+  store('vm_out', o);
+  document.querySelectorAll('.speed button[data-out]').forEach(b=>b.classList.toggle('on', b.dataset.out===o));
+  // 再生中なら一度止めて切り替え、同じ位置から再開
+  const playing=[...document.querySelectorAll('audio')].concat(P.audio?[P.audio]:[]).filter(a=>!a.paused);
+  playing.forEach(a=>a.pause());
+  applyOut();
+  setTimeout(()=>playing.forEach(a=>a.play().catch(()=>{})),150);
+  toast(o==='receiver' ? '受話口から流れます（耳に当てて聞いてください）' : 'スピーカーから流れます');
 }
 function setRate(r){
   store('vm_rate', String(r));
@@ -823,6 +849,7 @@ async function toggleRec(){
   if(R.rec && R.rec.state==='recording'){ R.rec.stop(); return; }
   try{
     if(!navigator.mediaDevices || !window.MediaRecorder) throw new Error('unsupported');
+    if(canRoute()) try{ navigator.audioSession.type='play-and-record'; }catch(e){}
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const cands=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'];
     R.mime = cands.find(t=>MediaRecorder.isTypeSupported(t)) || '';
@@ -830,6 +857,7 @@ async function toggleRec(){
     R.chunks=[];
     R.rec.ondataavailable = e=>{ if(e.data && e.data.size) R.chunks.push(e.data); };
     R.rec.onstop = ()=>{
+      setTimeout(applyOut, 300);
       stream.getTracks().forEach(t=>t.stop());
       clearInterval(R.timer);
       R.seconds=(Date.now()-R.start)/1000;
@@ -950,7 +978,7 @@ function startBulk(){
   P.audio.addEventListener('ended', ()=>{ if(P.playing) bulkGo(1); });
   // iPhoneは「ボタンを押した瞬間」に再生を始めないと自動再生できないため、ここで一度鳴らす準備をする
   P.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-  P.audio.play().catch(()=>{});
+  applyOut(); P.audio.play().catch(()=>{});
   $('playerSheet').hidden=false;
   bulkShow();
 }
@@ -980,7 +1008,7 @@ async function bulkShow(){
     const url = await bulkLoad(m);
     if(P.list[P.i]!==m) return;                 // 読み込み中に次へ進んだ場合
     P.audio.src=url; P.audio.playbackRate=getRate(); P.playing=true;
-    await P.audio.play().catch(()=>{ $('psPause').innerHTML='<i class="bi bi-play-fill"></i>再生'; });
+    applyOut(); await P.audio.play().catch(()=>{ $('psPause').innerHTML='<i class="bi bi-play-fill"></i>再生'; });
     P.audio.playbackRate=getRate();
     $('psState').innerHTML='<i class="bi bi-volume-up-fill"></i> 再生中';
     if(!m.heard){ m.heard=true; api('markHeard', S.token, m.id).catch(()=>{}); }
