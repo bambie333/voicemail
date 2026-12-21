@@ -42,6 +42,7 @@ button{cursor:pointer}
 .tabs{display:flex;gap:2px;margin-top:10px}
 .tab{flex:1;border:0;background:transparent;color:rgba(255,255,255,.82);padding:10px 4px;border-radius:12px 12px 0 0;font-weight:700;font-size:.9rem;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}
 .tab.active{background:var(--bg);color:var(--blue)}
+.tab.has-draft::after{content:'';width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-left:2px}
 .tab .cnt{background:#f43f5e;color:#fff;border-radius:999px;padding:0 7px;font-size:.72rem;line-height:1.6}
 main{padding:14px 0 calc(110px + var(--safe-b))}
 
@@ -352,6 +353,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 
     <!-- 新規作成・返信 -->
     <div id="pNew" hidden>
+      <div id="draftNote" class="notice warn" hidden></div>
       <div id="replyHead" class="notice info" hidden></div>
 
       <div class="card sec" id="secTo">
@@ -469,21 +471,29 @@ window.onload = ()=>{
 async function boot(){
   S.token = store('vm_token') || '';
   if(!S.token) return forceLogin();
+  // 前回の画面をすぐに出して、裏で最新に更新する（体感速度アップ）
+  let cached=null; try{ cached=JSON.parse(store('vm_cache')||'null'); }catch(e){}
+  if(cached && cached.me){ applyInit(cached); } else { overlay(true,'読み込み中…'); }
   try{
-    overlay(true,'読み込み中…');
     const d = await api('init', S.token);
-    S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他']; renderCatPick(); renderCatFilter();
-    $('meName').textContent = d.me.name;
-    $('tAdmin').hidden = !d.me.admin;
-    $('vLogin').hidden=true; $('vApp').hidden=false;
-    buildStoreSeg(); renderGroups(); renderPeople(); updateSend();
-    await loadInbox();
+    applyInit(d);
+    try{ store('vm_cache', JSON.stringify(d)); }catch(e){}
     if(S.pendingMsg){ const id=S.pendingMsg; S.pendingMsg=''; await openThread(id); }
+    restoreDraft();
   }catch(e){ toast(e.message); }
   finally{ overlay(false); }
 }
+function applyInit(d){
+  S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他'];
+  renderCatPick(); renderCatFilter();
+  $('meName').textContent = d.me.name;
+  $('tAdmin').hidden = !d.me.admin;
+  $('vLogin').hidden=true; $('vApp').hidden=false;
+  buildStoreSeg(); renderGroups(); renderPeople(); updateSend();
+  if(d.inbox) setInbox(d.inbox);
+}
 function forceLogin(){
-  store('vm_token',null); S.token='';
+  store('vm_token',null); store('vm_cache',null); S.token='';
   $('vApp').hidden=true; $('vLogin').hidden=false; overlay(false);
 }
 async function doLogin(){
@@ -533,7 +543,7 @@ function renderCatPick(){
   $('catPick').innerHTML = S.categories.map(c=>
     `<button class="cat-opt ${S.category===c?'on':''}" onclick="pickCat('${esc(c)}')"><i class="bi ${CAT_ICON[c]||'bi-tag'}"></i>${esc(c)}</button>`).join('');
 }
-function pickCat(c){ S.category = S.category===c ? '' : c; renderCatPick(); updateSend();
+function pickCat(c){ S.category = S.category===c ? '' : c; renderCatPick(); updateSend(); if(R.blob) saveDraft();
   if(S.category && !R.blob) setTimeout(()=>{ $('secRec').scrollIntoView({behavior:'smooth',block:'center'}); },150); }
 function renderCatFilter(){
   const cats=S.categories.slice(0,1).concat(['返信'],S.categories.slice(1));   // 営業報告・返信・研修報告・感謝・その他
@@ -547,11 +557,36 @@ function setFilter(f){ S.filter=f; $('fAll').classList.toggle('on',f==='all'); $
 async function loadInbox(){
   if(!S.inbox.length) $('inboxList').innerHTML='<div class="empty"><span class="spin dark"></span></div>';
   try{
-    S.inbox = await api('listInbox', S.token);
-    const n = S.inbox.filter(m=>!m.heard).length;
-    $('unread').innerHTML = n ? '<span class="cnt">'+n+'</span>' : '';
-    renderInbox();
+    setInbox(await api('listInbox', S.token));
   }catch(e){ toast(e.message); }
+}
+function setInbox(list){
+  S.inbox = list;
+  updateBadge();
+  if(S.tab==='inbox') renderInbox();
+  try{ const c=JSON.parse(store('vm_cache')||'null'); if(c){ c.inbox=list; store('vm_cache', JSON.stringify(c)); } }catch(e){}
+  prefetchAudio();
+}
+function updateBadge(){
+  const n = S.inbox.filter(m=>!m.heard).length;
+  $('unread').innerHTML = n ? '<span class="cnt">'+n+'</span>' : '';
+}
+/* ---- 音声の先読みとキャッシュ（同じ音声を何度も取りに行かない） ---- */
+const AUD = {};
+function getAudioUrl(id){
+  if(!AUD[id]) AUD[id] = api('getAudio', S.token, id).then(a=>b64ToUrl(a.b64,a.mime)).catch(e=>{ delete AUD[id]; throw e; });
+  return AUD[id];
+}
+let _pf=false;
+async function prefetchAudio(){
+  if(_pf) return; _pf=true;
+  try{
+    for(const m of S.inbox.filter(x=>!x.heard).slice(0,3)){ await getAudioUrl(m.id).catch(()=>{}); }
+  } finally { _pf=false; }
+}
+function markLocalHeard(id){
+  const m=S.inbox.find(x=>x.id===id); if(m) m.heard=true;
+  updateBadge();
 }
 function renderInbox(){
   let list = S.filter==='unread' ? S.inbox.filter(m=>!m.heard) : S.inbox;
@@ -606,6 +641,9 @@ async function loadSent(){
   try{
     S.sent = await api('listSent', S.token);
     $('sentList').innerHTML = S.sent.length ? withDays(S.sent, m=>{
+      if(m.archived) return `<div class="card row-item" style="cursor:default;opacity:.7"><div class="av"><i class="bi bi-archive" style="font-size:1rem"></i></div>
+        <div class="ri-body"><div class="ri-top"><span class="ri-name">送信の記録</span><span class="ri-time">${esc(m.date)}</span></div>
+        <div class="ri-snip">1か月以上たったため、日時だけ残しています</div></div></div>`;
       const pct = m.total ? Math.round(m.heardCount/m.total*100) : 0;
       const done = m.total && m.heardCount===m.total;
       return `
@@ -639,6 +677,9 @@ async function openThread(id){
     $('pThread').innerHTML = `
       <button class="back" onclick="showTab('${back}')"><i class="bi bi-chevron-left"></i>${back==='sent'?'送信済み':'受信'}に戻る</button>
       ${d.items.map(m=>{
+        if(m.archived) return `<div class="card msg ${m.isMine?'mine':''}"><div class="msg-h"><div class="av sm"><i class="bi bi-archive"></i></div>
+          <div style="flex:1"><div class="nm">${m.isMine?'自分':esc(m.senderName)}</div><div class="to">${esc(m.date)}</div></div></div>
+          <div class="hint" style="margin-top:8px">1か月以上たったため、内容は削除されています</div></div>`;
         const heardN = m.isMine ? m.recipients.filter(r=>r.heardAt).length : 0;
         return `
         <div class="card msg ${m.isMine?'mine':''} ${m.id===d.focusId?'focus':''}" id="m_${esc(m.id)}">
@@ -667,7 +708,8 @@ async function openThread(id){
     $('pThread').hidden=false;
 
     // 下部バー：返信ボタン
-    const last = d.items[d.items.length-1];
+    const live = d.items.filter(m=>!m.archived);
+    const last = live[live.length-1] || d.items[d.items.length-1];
     // 削除対象：開いたメッセージ（自分あてに届いたもの）
     const focusRecv = d.items.find(m=>m.id===d.focusId && !m.isMine);
     const multi = d.items.some(m=>m.isMine ? (m.recipients||[]).length>1 : /、/.test(m.label) || S.groups.some(g=>g.name===m.label));
@@ -691,16 +733,16 @@ async function play(id, heard){
   const box=$('pl_'+id);
   box.innerHTML='<button class="btn btn-primary btn-block" disabled><span class="spin"></span>読み込み中…</button>';
   try{
-    const a = await api('getAudio', S.token, id);
+    const url = await getAudioUrl(id);
     box.innerHTML='<audio controls playsinline></audio>' + speedHtml();
     const au=box.querySelector('audio');
-    au.src=b64ToUrl(a.b64, a.mime);
+    au.src=url;
     au.preservesPitch=true; au.webkitPreservesPitch=true;
     au.playbackRate=getRate();
     au.addEventListener('loadedmetadata', ()=>{ au.playbackRate=getRate(); });
     au.addEventListener('play', ()=>{ au.playbackRate=getRate(); });
     if(!heard) au.addEventListener('play', ()=>{
-      api('markHeard', S.token, id).then(()=>loadInboxSilently()).catch(()=>{});
+      markLocalHeard(id); api('markHeard', S.token, id).catch(()=>{});
       const t=S.thread&&S.thread.items.find(x=>x.id===id); if(t) t.heard=true;
     }, {once:true});
     applyOut(); au.play().catch(()=>{});
@@ -773,9 +815,7 @@ async function deleteHeardAll(){
   finally{ overlay(false); }
 }
 
-async function loadInboxSilently(){
-  try{ S.inbox = await api('listInbox', S.token); const n=S.inbox.filter(m=>!m.heard).length; $('unread').innerHTML = n?'<span class="cnt">'+n+'</span>':''; }catch(e){}
-}
+async function loadInboxSilently(){ updateBadge(); }
 async function showPhoto(id){
   const box=$('ph_'+id);
   box.innerHTML='<div class="hint" style="margin-top:8px"><span class="spin dark"></span> 読み込み中…</div>';
@@ -885,8 +925,10 @@ function showRecDone(){
   $('recLen').textContent=secStr(R.seconds);
   $('prevAudio').src=URL.createObjectURL(R.blob);
   updateSend();
+  saveDraft();
 }
 function resetRec(){
+  clearDraft();
   R.blob=null; R.seconds=0; R.clientId=''; S.sendFailed=false;
   if($('sendBtn')) $('sendBtn').innerHTML='<i class="bi bi-send-fill"></i>送信する';
   $('recTime').innerHTML='0:00 <small>/ 3:00</small>';
@@ -957,7 +999,7 @@ async function send(){
     const wasReply=!!S.reply;
     resetCompose(); setReply(null);
     if(wasReply){ await openThread(r.id); } else { showTab('sent'); }
-  }catch(e){ S.sendFailed=true; toast(e.message); }
+  }catch(e){ S.sendFailed=true; saveDraft(); toast(e.message); }
   finally{ b.innerHTML = S.sendFailed ? '<i class="bi bi-arrow-repeat"></i>もう一度送る' : '<i class="bi bi-send-fill"></i>送信する'; updateSend(); }
 }
 function resetCompose(){
@@ -966,6 +1008,49 @@ function resetCompose(){
   $('search').value='';
   clearPhoto(); $('recFallback').hidden=true; resetRec();
   renderGroups(); renderPeople(); renderPicked();
+}
+
+/* ================= 未送信の録音を端末に保存（アプリを閉じても消えない） ================= */
+function idb(){
+  return new Promise((ok,ng)=>{
+    if(!window.indexedDB) return ng(new Error('no idb'));
+    const rq=indexedDB.open('vm_drafts',1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('d');
+    rq.onsuccess=()=>ok(rq.result); rq.onerror=()=>ng(rq.error);
+  });
+}
+async function idbDo(mode, fn){
+  const db=await idb();
+  return new Promise((ok,ng)=>{ const tx=db.transaction('d',mode); const st=tx.objectStore('d'); const r=fn(st); tx.oncomplete=()=>ok(r&&r.result); tx.onerror=()=>ng(tx.error); });
+}
+function draftKey(){ return 'draft_'+(S.me?S.me.id:''); }
+async function saveDraft(){
+  if(!R.blob || !S.me) return;
+  try{
+    await idbDo('readwrite', st=>st.put({
+      blob:R.blob, seconds:R.seconds, photo:R.photo||'', users:[...S.selUsers], groups:[...S.selGroups],
+      category:S.category||'', reply:S.reply||null, clientId:R.clientId||'', at:Date.now()
+    }, draftKey()));
+  }catch(e){}
+}
+function clearDraft(){ if(S.me) idbDo('readwrite', st=>st.delete(draftKey())).catch(()=>{}); $('draftNote').hidden=true; $('tNew').classList.remove('has-draft'); }
+async function restoreDraft(){
+  if(R.blob) return;
+  let d=null; try{ d=await idbDo('readonly', st=>st.get(draftKey())); }catch(e){ return; }
+  if(!d || !d.blob) return;
+  R.blob=d.blob; R.seconds=d.seconds||0; R.photo=d.photo||''; R.clientId=d.clientId||'';
+  S.selUsers=new Set(d.users||[]); S.selGroups=new Set(d.groups||[]); S.category=d.category||'';
+  if(d.reply) setReply(d.reply);
+  renderGroups(); renderPeople(); renderPicked(); renderCatPick();
+  if(R.photo){ $('photoPrev').src='data:image/jpeg;base64,'+R.photo; $('photoBox').hidden=false; $('photoPick').hidden=true; }
+  $('recUi').hidden=true; $('recDone').hidden=false; $('recLen').textContent=secStr(R.seconds);
+  $('prevAudio').src=URL.createObjectURL(R.blob);
+  const when=new Date(d.at); 
+  $('draftNote').innerHTML=`<i class="bi bi-hdd-fill"></i><div style="flex:1"><b>送信していない録音を復元しました</b><br><span style="font-size:.8rem">${when.getMonth()+1}/${when.getDate()} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} の録音です</span></div><button class="btn btn-soft btn-sm" onclick="if(confirm('この録音を破棄しますか？')){resetCompose();setReply(null);}">破棄</button>`;
+  $('draftNote').hidden=false;
+  $('tNew').classList.add('has-draft');
+  updateSend();
+  toast('送信していない録音があります（新規タブ）');
 }
 
 /* ================= 未聴の連続再生 ================= */
@@ -983,8 +1068,7 @@ function startBulk(){
   bulkShow();
 }
 async function bulkLoad(m){
-  if(!P.cache[m.id]) P.cache[m.id] = api('getAudio', S.token, m.id).then(a=>b64ToUrl(a.b64,a.mime));
-  return P.cache[m.id];
+  return getAudioUrl(m.id);
 }
 async function bulkShow(){
   P.playing=false;
@@ -1011,7 +1095,7 @@ async function bulkShow(){
     applyOut(); await P.audio.play().catch(()=>{ $('psPause').innerHTML='<i class="bi bi-play-fill"></i>再生'; });
     P.audio.playbackRate=getRate();
     $('psState').innerHTML='<i class="bi bi-volume-up-fill"></i> 再生中';
-    if(!m.heard){ m.heard=true; api('markHeard', S.token, m.id).catch(()=>{}); }
+    if(!m.heard){ m.heard=true; markLocalHeard(m.id); api('markHeard', S.token, m.id).catch(()=>{}); }
     const nx=P.list[P.i+1]; if(nx) bulkLoad(nx).catch(()=>{});   // 次を先読み
   }catch(e){ $('psState').textContent='読み込めませんでした：'+e.message; }
 }
@@ -1028,9 +1112,8 @@ function bulkDone(){
 }
 function bulkClose(){
   if(P.audio){ P.audio.pause(); P.audio=null; }
-  Object.values(P.cache).forEach(pr=>pr.then(u=>URL.revokeObjectURL(u)).catch(()=>{}));
   $('playerSheet').hidden=true;
-  loadInbox();
+  renderInbox(); loadInbox();
 }
 // 速度ボタンは連続再生中のプレーヤーにも効かせる
 const _setRate = setRate;
