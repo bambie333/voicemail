@@ -74,7 +74,23 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 .speed .k{font-size:.74rem;color:var(--sub);font-weight:700;white-space:nowrap}
 .speed .seg{flex:1}
 .speed .seg button{padding:6px 4px}
-.bar.two .btn.btn-icon{flex:0 0 96px;padding:0 10px}
+.bar.two .btn.btn-icon{flex:0 0 58px;padding:0;flex-direction:column;gap:0;font-size:.68rem;line-height:1.1}
+.bar.two .btn.btn-icon i{font-size:1.15rem}
+.folders{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;padding:1px}
+.folders::-webkit-scrollbar{display:none}
+.fd{border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:7px 12px;font-weight:700;font-size:.86rem;color:var(--ink2);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.fd .n{font-size:.72rem;color:var(--sub);font-weight:700}
+.fd .u{background:#f43f5e;color:#fff;border-radius:999px;padding:0 6px;font-size:.68rem}
+.fd.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.fd.on .n{color:#cbd5e1}
+.fd.add{border-style:dashed;color:var(--sub)}
+.f-list{display:flex;flex-direction:column;gap:8px}
+.f-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-weight:700;text-align:left;width:100%}
+.f-opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue-d)}
+.f-opt i{font-size:1.15rem;color:var(--blue)}
+.f-row{display:flex;gap:8px;align-items:center}
+.f-row .inp{flex:1}
+.fold-tag{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;background:#fef3c7;color:#92400e}
 .bulk{display:flex;justify-content:center;margin-top:6px}
 .btn-sm{height:36px;padding:0 12px;font-size:.85rem;border-radius:10px}
 .btn-lg{height:54px;font-size:1.05rem;border-radius:14px}
@@ -331,6 +347,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
         <button class="on" id="fAll" onclick="setFilter('all')">すべて</button>
         <button id="fUnread" onclick="setFilter('unread')">未聴のみ</button>
       </div>
+      <div class="folders" id="folderBar"></div>
       <div class="cat-filter" id="catFilter"></div>
       <div class="list" id="inboxList"></div>
     </div>
@@ -418,7 +435,7 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 
 <script>
 /* ================= 状態 ================= */
-const S = { token:'', me:null, users:[], groups:[], categories:[], category:'', catFilter:'', tab:'inbox', filter:'all', inbox:[], sent:[],
+const S = { folders:[], folder:'', token:'', me:null, users:[], groups:[], categories:[], category:'', catFilter:'', tab:'inbox', filter:'all', inbox:[], sent:[],
             selUsers:new Set(), selGroups:new Set(), store:'すべて', reply:null, thread:null, pendingMsg:'' };
 const R = { rec:null, chunks:[], mime:'', start:0, timer:null, blob:null, seconds:0, photo:'' };
 const MAX_SEC = 180;
@@ -486,6 +503,7 @@ async function boot(){
 }
 function applyInit(d){
   if(d.pushKey) S.pushKey=d.pushKey;
+  if(d.folders) S.folders=d.folders;
   S.me=d.me; S.users=d.users; S.groups=d.groups; S.categories=d.categories||['営業報告','研修報告','感謝','その他'];
   renderCatPick(); renderCatFilter();
   $('meName').textContent = d.me.name;
@@ -595,7 +613,9 @@ function markLocalHeard(id){
   updateBadge();
 }
 function renderInbox(){
-  let list = S.filter==='unread' ? S.inbox.filter(m=>!m.heard) : S.inbox;
+  renderFolderBar();
+  let list = S.inbox.filter(m=>(m.folder||'')===S.folder);
+  if(S.filter==='unread') list = list.filter(m=>!m.heard);
   if(S.catFilter) list = list.filter(m=>(m.category||(m.replyTo?'返信':''))===S.catFilter);
   const unheardAll = S.inbox.filter(m=>!m.heard);
   const bp = unheardAll.length ? `<div class="card bulkplay"><i class="bi bi-collection-play-fill" style="font-size:1.5rem"></i><div class="t">未聴をまとめて聞く<small>${unheardAll.length}件・古い順に続けて再生</small></div><button class="btn btn-sm" onclick="startBulk()"><i class="bi bi-play-fill"></i>再生</button></div>` : '';
@@ -617,7 +637,7 @@ function renderInbox(){
         </div>
       </div>
     </div>`)
-    : `<div class="card empty"><i class="bi bi-inbox"></i>${(S.filter==='unread'||S.catFilter)?'条件に合うボイスメールはありません':'受信したボイスメールはありません'}</div>`);
+    : `<div class="card empty"><i class="bi bi-inbox"></i>${(S.filter==='unread'||S.catFilter)?'条件に合うボイスメールはありません':(S.folder?'このフォルダは空です。ボイスメールを開いて「移動」から入れられます':'受信したボイスメールはありません')}</div>`);
   if(S.inbox.some(m=>m.heard)) $('inboxList').insertAdjacentHTML('beforeend',
     '<div class="bulk"><button class="btn btn-danger btn-sm" onclick="deleteHeardAll()"><i class="bi bi-trash3"></i>聞いたものをまとめて削除</button></div>');
 }
@@ -700,9 +720,11 @@ async function openThread(id){
           <div style="margin-top:8px">${catBadge(m.category||(m.replyTo?'返信':''))}</div>
           ${m.subject?`<div class="msg-subj" style="margin-top:4px">${esc(m.subject)}</div>`:''}
           ${m.summary?`<div class="msg-sum">${esc(m.summary)}</div>`:''}
+          ${(()=>{ const f=(S.inbox.find(x=>x.id===m.id)||{}).folder; return f?`<div style="margin-top:6px"><span class="fold-tag"><i class="bi bi-folder-fill"></i>${esc(f)}</span></div>`:''; })()}
           <div class="player" id="pl_${esc(m.id)}">
             <button class="btn btn-primary btn-block" onclick="play('${esc(m.id)}',${m.heard?'true':'false'})"><i class="bi bi-play-fill"></i>再生する（${secStr(m.seconds)}）</button>
           </div>
+          <button class="btn btn-soft btn-sm btn-block" style="margin-top:8px" id="sv_${esc(m.id)}" onclick="saveAudio('${esc(m.id)}')"><i class="bi bi-download"></i>端末に保存</button>
           ${m.hasPhoto?`<div id="ph_${esc(m.id)}"><button class="btn btn-soft btn-sm btn-block" style="margin-top:8px" onclick="showPhoto('${esc(m.id)}')"><i class="bi bi-image"></i>写真を見る</button></div>`:''}
           <div class="tr ${m.transcript?'':'wait'}"><div class="tr-h"><i class="bi bi-chat-left-text"></i>文字おこし</div><div class="tr-t">${m.transcript?esc(m.transcript):(m.tstatus==='エラー'?'文字おこしできませんでした':'作成中です（数分で表示されます）')}</div></div>
           ${m.isMine?`<details class="heard">
@@ -722,6 +744,7 @@ async function openThread(id){
     $('barThreadInner').innerHTML =
       `<button class="btn btn-primary btn-lg" onclick="startReply('${esc(last.id)}',false)"><i class="bi bi-reply-fill"></i>返信</button>` +
       (multi?`<button class="btn btn-soft btn-lg" onclick="startReply('${esc(last.id)}',true)"><i class="bi bi-reply-all-fill"></i>全員に返信</button>`:'') +
+      (focusRecv?`<button class="btn btn-soft btn-lg btn-icon" onclick="openMove('${esc(focusRecv.id)}')"><i class="bi bi-folder-symlink"></i>移動</button>`:'') +
       (focusRecv?`<button class="btn btn-danger btn-lg btn-icon" onclick="deleteMsg('${esc(focusRecv.id)}')" ><i class="bi bi-trash3"></i>削除</button>`:'');
     $('barThread').hidden=false;
 
@@ -1014,6 +1037,120 @@ function resetCompose(){
   $('search').value='';
   clearPhoto(); $('recFallback').hidden=true; resetRec();
   renderGroups(); renderPeople(); renderPicked();
+}
+
+/* ================= フォルダ ================= */
+function renderFolderBar(){
+  const cnt = f => S.inbox.filter(m=>(m.folder||'')===f).length;
+  const un  = f => S.inbox.filter(m=>(m.folder||'')===f && !m.heard).length;
+  const chip = (f,label,icon) => `<button class="fd ${S.folder===f?'on':''}" onclick="setFolder('${esc(f)}')"><i class="bi ${icon}"></i>${esc(label)}<span class="n">${cnt(f)}</span>${un(f)?`<span class="u">${un(f)}</span>`:''}</button>`;
+  $('folderBar').innerHTML = chip('','受信箱','bi-inbox') +
+    S.folders.map(f=>chip(f,f,'bi-folder-fill')).join('') +
+    `<button class="fd add" onclick="openFolders()"><i class="bi bi-folder-plus"></i>${S.folders.length?'編集':'フォルダを作る'}</button>`;
+}
+function setFolder(f){ S.folder=f; renderInbox(); window.scrollTo(0,0); }
+
+/* ---- ボイスメールをフォルダへ移動 ---- */
+function openMove(id){
+  const m = S.inbox.find(x=>x.id===id) || {folder:''};
+  const cur = m.folder||'';
+  $('editIn').innerHTML = `
+    <h3><i class="bi bi-folder-symlink"></i>フォルダへ移動<button class="btn btn-soft btn-sm" onclick="closeSheet()"><i class="bi bi-x-lg"></i></button></h3>
+    <div class="hint" style="margin-bottom:10px">フォルダに入れたボイスメールは、1か月たっても自動で消えずに保管されます</div>
+    <div class="f-list">
+      <button class="f-opt ${cur===''?'on':''}" onclick="doMove('${esc(id)}','')"><i class="bi bi-inbox"></i>受信箱${cur===''?'（いまここ）':''}</button>
+      ${S.folders.map(f=>`<button class="f-opt ${cur===f?'on':''}" onclick="doMove('${esc(id)}','${esc(f)}')"><i class="bi bi-folder-fill"></i>${esc(f)}${cur===f?'（いまここ）':''}</button>`).join('')}
+    </div>
+    <div class="card sec" style="margin-top:12px">
+      <label class="lbl">新しいフォルダを作って移動</label>
+      <div class="f-row"><input id="newFold" class="inp" maxlength="20" placeholder="例：重要、保管、研修"><button class="btn btn-primary" onclick="newAndMove('${esc(id)}')">作成</button></div>
+    </div>`;
+  $('editSheet').hidden=false;
+}
+async function doMove(id, f){
+  try{
+    overlay(true,'移動中…');
+    await api('moveToFolder', S.token, id, f);
+    const m=S.inbox.find(x=>x.id===id); if(m) m.folder=f;
+    S.folder=f;
+    closeSheet(); toast(f ? '「'+f+'」に移動しました' : '受信箱に戻しました');
+    showTab('inbox'); setInbox(S.inbox);
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
+}
+async function newAndMove(id){
+  const n=$('newFold').value.trim();
+  if(!n) return toast('フォルダ名を入れてください');
+  try{
+    overlay(true,'作成中…');
+    S.folders = await api('saveFolders', S.token, S.folders.concat([n]), {});
+    overlay(false);
+    await doMove(id, S.folders.find(f=>f===n.replace(/[,，、]/g,' ').trim()) || S.folders[S.folders.length-1]);
+  }catch(e){ overlay(false); toast(e.message); }
+}
+
+/* ---- フォルダの作成・名前変更・削除 ---- */
+let FD = { list:[], ren:{} };
+function openFolders(){
+  FD = { list: S.folders.map(f=>({orig:f, name:f})), ren:{} };
+  renderFolderEdit();
+  $('editSheet').hidden=false;
+}
+function renderFolderEdit(){
+  $('editIn').innerHTML = `
+    <h3><i class="bi bi-folder-fill"></i>フォルダの編集<button class="btn btn-soft btn-sm" onclick="closeSheet()"><i class="bi bi-x-lg"></i></button></h3>
+    <div class="hint" style="margin-bottom:10px">フォルダは自分だけのものです。フォルダに入れたボイスメールは自動で消えません。フォルダを削除すると、中身は受信箱に戻ります</div>
+    <div class="card sec">
+      ${FD.list.length?FD.list.map((f,i)=>`<div class="f-row" style="margin-bottom:8px"><i class="bi bi-folder-fill" style="color:var(--blue)"></i>
+        <input class="inp" maxlength="20" value="${esc(f.name)}" oninput="FD.list[${i}].name=this.value">
+        <button class="btn btn-danger btn-sm" onclick="FD.list.splice(${i},1);renderFolderEdit()"><i class="bi bi-trash3"></i></button></div>`).join(''):'<div class="hint">まだフォルダがありません</div>'}
+      <label class="lbl">フォルダを追加</label>
+      <div class="f-row"><input id="addFold" class="inp" maxlength="20" placeholder="例：重要、保管、研修"><button class="btn btn-soft" onclick="const v=$('addFold').value.trim(); if(v){FD.list.push({orig:'',name:v}); renderFolderEdit();}"><i class="bi bi-plus-lg"></i>追加</button></div>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" onclick="saveFolderEdit()"><i class="bi bi-check-lg"></i>保存する</button>`;
+}
+async function saveFolderEdit(){
+  const names = FD.list.map(f=>f.name.trim()).filter(Boolean);
+  const ren = {}; FD.list.forEach(f=>{ if(f.orig && f.name.trim() && f.orig!==f.name.trim()) ren[f.orig]=f.name.trim(); });
+  const removed = S.folders.filter(f=>!FD.list.some(x=>x.orig===f));
+  if(removed.length && !confirm('「'+removed.join('」「')+'」を削除します。中のボイスメールは受信箱に戻ります。よろしいですか？')) return;
+  try{
+    overlay(true,'保存中…');
+    S.folders = await api('saveFolders', S.token, names, ren);
+    // 手元の所属も合わせる
+    S.inbox.forEach(m=>{ if(m.folder){ if(ren[m.folder]) m.folder=ren[m.folder]; if(S.folders.indexOf(m.folder)<0) m.folder=''; } });
+    if(S.folder && S.folders.indexOf(ren[S.folder]||S.folder)<0) S.folder=''; else if(ren[S.folder]) S.folder=ren[S.folder];
+    try{ const c=JSON.parse(store('vm_cache')||'null'); if(c){ c.folders=S.folders; store('vm_cache', JSON.stringify(c)); } }catch(e){}
+    setInbox(S.inbox);
+    closeSheet(); toast('保存しました');
+  }catch(e){ toast(e.message); }
+  finally{ overlay(false); }
+}
+
+/* ================= 音声を端末に保存 ================= */
+async function saveAudio(id){
+  const b=$('sv_'+id); const label=b?b.innerHTML:'';
+  if(b){ b.disabled=true; b.innerHTML='<span class="spin dark"></span>準備中…'; }
+  try{
+    const url = await getAudioUrl(id);
+    const blob = await fetch(url).then(r=>r.blob());
+    const t = (S.thread&&S.thread.items.find(x=>x.id===id)) || S.inbox.find(x=>x.id===id) || {};
+    const ext = /mp4|m4a|aac/.test(blob.type)?'m4a':/mpeg|mp3/.test(blob.type)?'mp3':/wav/.test(blob.type)?'wav':/ogg/.test(blob.type)?'ogg':'webm';
+    const d = (t.date||'').replace(/[\/: ]/g,'').slice(0,12);
+    const who = t.isMine ? '自分' : (t.senderName||'');
+    const name = [d, who, t.category||''].filter(Boolean).join('_').replace(/[\\\/:*?"<>|]/g,'') + '.' + ext;
+    const file = new File([blob], name, {type: blob.type||'audio/mp4'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:name}); }
+      catch(e){ if(e.name!=='AbortError') throw e; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 10000);
+      toast('保存しました：'+name);
+    }
+  }catch(e){ toast('保存できませんでした：'+e.message); }
+  finally{ if(b){ b.disabled=false; b.innerHTML=label; } }
 }
 
 /* ================= スマホへの通知（プッシュ） ================= */
