@@ -187,6 +187,27 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 .people .grp{margin-bottom:10px}
 .people .grp:last-child{margin-bottom:0}
 .people .gh{font-size:.74rem;color:var(--sub);font-weight:700;margin:0 0 6px 2px}
+.sel-box{border:2px dashed #cbd5e1;border-radius:14px;padding:10px 12px;margin-bottom:6px;background:#f8fafc}
+.sel-box.has{border:2px solid var(--blue);background:var(--blue-l)}
+.sel-box .h{font-size:.8rem;font-weight:900;color:var(--sub);display:flex;align-items:center;gap:6px}
+.sel-box.has .h{color:var(--blue-d)}
+.sel-box .none{font-size:.95rem;color:var(--sub);margin-top:2px}
+.sel-box .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sel-chip{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:7px 8px 7px 14px;font-size:1rem;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.sel-chip i.x{background:rgba(255,255,255,.25);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:.9rem}
+.tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gtile,.ptile{position:relative;border:2px solid #cbd5e1;background:#fff;border-radius:14px;min-height:58px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--ink);font-weight:700;width:100%}
+.gtile .ic{width:36px;height:36px;border-radius:10px;background:#f1f5f9;color:var(--blue);display:grid;place-items:center;font-size:1.15rem;flex-shrink:0}
+.gtile .nm,.ptile .nm{font-size:1.05rem;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gtile .sub,.ptile .sub{display:block;font-size:.74rem;color:var(--sub);font-weight:700}
+.ptile .av{width:38px;height:38px;font-size:1rem}
+.gtile .ck,.ptile .ck{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:none;place-items:center;font-size:1rem;box-shadow:0 2px 6px rgba(37,99,235,.4)}
+.gtile.on,.ptile.on{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.gtile.on .ic{background:var(--blue);color:#fff}
+.ptile.on .av{background:var(--blue)}
+.gtile.on .ck,.ptile.on .ck{display:grid}
+.gtile:active,.ptile:active{transform:scale(.98)}
+#storeSeg button{font-size:.92rem;padding:9px 12px}
 .pp{border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 12px 6px 6px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.9rem;color:var(--ink2)}
 .pp .av{width:26px;height:26px;font-size:.75rem}
 .pp.on{border-color:var(--blue);background:var(--blue);color:#fff}
@@ -375,13 +396,13 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 
       <div class="card sec" id="secTo">
         <div class="sec-h"><span class="num">1</span><h2>だれに送る？</h2><span class="right badge b-gray" id="toCount">0人</span></div>
+        <div class="sel-box" id="picked"></div>
         <label class="lbl">グループ</label>
-        <div class="pills" id="grpPills"></div>
+        <div class="tiles2" id="grpPills"></div>
         <label class="lbl">個人</label>
         <div class="seg" id="storeSeg"></div>
         <div class="inp-icon" style="margin-top:8px"><i class="bi bi-search"></i><input id="search" class="inp" type="text" placeholder="名前で探す" oninput="renderPeople()"></div>
         <div class="people" id="people"></div>
-        <div class="picked" id="picked"></div>
       </div>
 
       <div class="card sec" id="secCat">
@@ -509,7 +530,7 @@ function applyInit(d){
   $('meName').textContent = d.me.name;
   $('tAdmin').hidden = !d.me.admin;
   $('vLogin').hidden=true; $('vApp').hidden=false;
-  buildStoreSeg(); renderGroups(); renderPeople(); updateSend();
+  buildStoreSeg(); renderGroups(); renderPeople(); renderPicked();
   if(d.inbox) setInbox(d.inbox);
 }
 function forceLogin(){
@@ -863,7 +884,7 @@ function buildStoreSeg(){
 function setStore(s){ S.store=s; buildStoreSeg(); renderPeople(); }
 function renderGroups(){
   $('grpPills').innerHTML = S.groups.length ? S.groups.map((g,i)=>
-    `<button class="pill ${S.selGroups.has(g.name)?'on':''}" onclick="toggleGroup(${i})"><i class="bi ${S.selGroups.has(g.name)?'bi-check-lg':'bi-people'}"></i>${esc(g.name)}<span class="n">${g.count}人</span></button>`).join('')
+    `<button class="gtile ${S.selGroups.has(g.name)?'on':''}" onclick="toggleGroup(${i})"><span class="ic"><i class="bi bi-people-fill"></i></span><span class="nm">${esc(g.name)}<span class="sub">${g.count}人</span></span><span class="ck"><i class="bi bi-check-lg"></i></span></button>`).join('')
     : '<span class="hint">グループは未登録です</span>';
 }
 function toggleGroup(i){ const n=S.groups[i].name; S.selGroups.has(n)?S.selGroups.delete(n):S.selGroups.add(n); renderGroups(); renderPicked(); }
@@ -872,18 +893,24 @@ function renderPeople(){
   const list=S.users.filter(u=>(S.store==='すべて'||(u.store||'その他')===S.store) && (!q || u.name.indexOf(q)>=0 || u.id.indexOf(q)>=0));
   if(!list.length){ $('people').innerHTML='<div class="hint" style="padding:10px 2px">該当する人がいません</div>'; return; }
   const by={}; list.forEach(u=>{ const k=u.store||'その他'; (by[k]=by[k]||[]).push(u); });
-  const chip=u=>`<button class="pp ${S.selUsers.has(u.id)?'on':''}" onclick="toggleUser('${esc(u.id)}')"><span class="av">${S.selUsers.has(u.id)?'<i class="bi bi-check-lg"></i>':initial(u.name)}</span>${esc(u.name)}</button>`;
+  const chip=u=>`<button class="ptile ${S.selUsers.has(u.id)?'on':''}" onclick="toggleUser('${esc(u.id)}')"><span class="av">${initial(u.name)}</span><span class="nm">${esc(u.name)}</span><span class="ck"><i class="bi bi-check-lg"></i></span></button>`;
   $('people').innerHTML = Object.keys(by).map(k=>`
-    <div class="grp">${S.store==='すべて'?`<div class="gh">${esc(k)}</div>`:''}<div class="pills">${by[k].map(chip).join('')}</div></div>`).join('');
+    <div class="grp">${S.store==='すべて'?`<div class="gh">${esc(k)}</div>`:''}<div class="tiles2">${by[k].map(chip).join('')}</div></div>`).join('');
 }
 function toggleUser(id){ S.selUsers.has(id)?S.selUsers.delete(id):S.selUsers.add(id); renderPeople(); renderPicked(); }
 function renderPicked(){
-  const g=[...S.selGroups].map(n=>`<span class="chip"><i class="bi bi-people-fill"></i>&nbsp;${esc(n)}<button onclick="toggleGroup(${S.groups.findIndex(x=>x.name===n)})"><i class="bi bi-x"></i></button></span>`);
-  const u=S.users.filter(x=>S.selUsers.has(x.id)).map(x=>`<span class="chip">${esc(x.name)}<button onclick="toggleUser('${esc(x.id)}')"><i class="bi bi-x"></i></button></span>`);
-  $('picked').innerHTML=g.concat(u).join('');
+  const g=[...S.selGroups].map(n=>`<button class="sel-chip" onclick="toggleGroup(${S.groups.findIndex(x=>x.name===n)})"><i class="bi bi-people-fill"></i>${esc(n)}<i class="bi bi-x x"></i></button>`);
+  const u=S.users.filter(x=>S.selUsers.has(x.id)).map(x=>`<button class="sel-chip" onclick="toggleUser('${esc(x.id)}')">${esc(x.name)}<i class="bi bi-x x"></i></button>`);
   // 人数（グループの重複は概算）
   let n=S.selUsers.size; S.groups.forEach(x=>{ if(S.selGroups.has(x.name)) n+=x.count; });
+  const box=$('picked');
+  box.classList.toggle('has', n>0);
+  box.innerHTML = n ? `<div class="h"><i class="bi bi-check-circle-fill"></i>選択中（${n}人）<span style="font-weight:700;margin-left:auto">× で外せます</span></div><div class="chips">${g.concat(u).join('')}</div>`
+                    : `<div class="h"><i class="bi bi-person-plus"></i>送る相手</div><div class="none">下のグループか名前をタップして選んでください</div>`;
   $('toCount').textContent = n+'人';
+  // 送信ボタン横の表示用（例：岡本武士さん ほか2人）
+  const names=[...S.selGroups].concat(S.users.filter(x=>S.selUsers.has(x.id)).map(x=>x.name+'さん'));
+  S.toLabel = names.length ? names[0] + (names.length>1 ? ' ほか'+(names.length-1)+'件' : '') : '';
   updateSend();
 }
 
@@ -1001,7 +1028,7 @@ function updateSend(){
   const st=$('sendState');
   if(left.length){ st.className='st'; st.innerHTML='<b>あと'+left.length+'項目</b>'+left.join('・'); }
   else if(S.sendFailed){ st.className='st ng'; st.innerHTML='<b><i class="bi bi-exclamation-triangle-fill"></i> 送信できませんでした</b>録音は残っています。電波の良い場所で再送してください'; }
-  else { st.className='st ok'; st.innerHTML='<b><i class="bi bi-check-circle-fill"></i> 送信できます</b>'+(S.reply?'返信':$('toCount').textContent+'に送信'); }
+  else { st.className='st ok'; st.innerHTML='<b><i class="bi bi-check-circle-fill"></i> 送信できます</b>'+(S.reply?'返信':esc(S.toLabel||$('toCount').textContent)+'へ送信'); }
   $('sendBtn').disabled = left.length>0;
 }
 async function send(){
