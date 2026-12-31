@@ -230,6 +230,9 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
 .rec-time small{font-size:.8rem;color:var(--sub);font-weight:400}
 .rec-state{font-size:.85rem;color:var(--sub);margin-top:2px}
 .rec-state.on{color:var(--ng);font-weight:700}
+.rec-meter{width:180px;height:6px;border-radius:3px;background:#e5e7eb;margin:8px auto 0;overflow:hidden}
+.rec-meter i{display:block;height:100%;width:0;background:var(--ok,#16a34a);transition:width .2s}
+.rec-live{margin:10px 0 0;text-align:left;font-size:.85rem}
 .rec-done{border:1px solid #a7f3d0;background:var(--ok-l);border-radius:12px;padding:12px;text-align:left;margin-top:4px}
 .rec-done .h{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ok);font-size:.9rem}
 .rec-done audio{width:100%;margin-top:8px;height:44px}
@@ -416,9 +419,12 @@ main{padding:14px 0 calc(110px + var(--safe-b))}
           <button class="rec-btn" id="recBtn" onclick="toggleRec()" aria-label="録音"><i class="bi bi-mic-fill"></i></button>
           <div class="rec-time" id="recTime">0:00 <small>/ 3:00</small></div>
           <div class="rec-state" id="recState">ボタンをタップして録音開始</div>
+          <div class="rec-meter" id="recMeter" hidden><i></i></div>
+          <div class="notice warn rec-live" id="recLive" hidden></div>
         </div>
         <div class="rec-done" id="recDone" hidden>
           <div class="h"><i class="bi bi-check-circle-fill"></i>録音できました（<span id="recLen">0:00</span>）</div>
+          <div class="notice warn" id="recWarn" hidden style="margin:8px 0"></div>
           <audio id="prevAudio" controls playsinline></audio>
           <button class="btn btn-soft btn-sm" style="margin-top:8px" onclick="resetRec()"><i class="bi bi-arrow-counterclockwise"></i>録り直す</button>
         </div>
@@ -957,35 +963,101 @@ async function toggleRec(){
       stream.getTracks().forEach(t=>t.stop());
       clearInterval(R.timer);
       R.seconds=(Date.now()-R.start)/1000;
+      stopWatch();
       R.blob=new Blob(R.chunks,{type:(R.rec.mimeType||R.mime||'audio/webm')});
       showRecDone();
     };
     R.rec.start(1000);
     R.start=Date.now();
+    startWatch(stream);
     $('recBtn').classList.add('on'); $('recBtn').innerHTML='<i class="bi bi-stop-fill"></i>';
     $('recState').classList.add('on'); $('recState').textContent='● 録音中… もう一度タップで停止';
     R.timer=setInterval(()=>{
       const s=(Date.now()-R.start)/1000;
       $('recTime').innerHTML=secStr(s)+' <small>/ 3:00</small>';
       if(s>=MAX_SEC && R.rec.state==='recording'){ R.rec.stop(); toast('3分になったので録音を止めました'); }
+      tickWatch();
     },250);
   }catch(e){
     $('recFallback').hidden=false;
     toast(e.name==='NotAllowedError' ? 'マイクの使用が許可されていません' : 'この端末では直接録音できません');
   }
 }
+/* --- 録音の見張り：スリープ防止・音量チェック（途中で無音になる事故を防ぐ） --- */
+const VOICE_LV=0.01, SILENT_LV=0.003, WARN_SEC=8;
+async function startWatch(stream){
+  R.voiced=0; R.lastVoice=Date.now(); R.lastTick=Date.now(); R.quietFrom=Date.now(); R.wasHidden=false; R.micLost=false; R.warned=false;
+  $('recLive').hidden=true; $('recMeter').hidden=false;
+  try{ if(navigator.wakeLock) R.wake=await navigator.wakeLock.request('screen'); }catch(e){ R.wake=null; }
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    R.ac=new AC(); if(R.ac.state==='suspended') R.ac.resume().catch(()=>{});
+    R.an=R.ac.createAnalyser(); R.an.fftSize=1024;
+    R.ac.createMediaStreamSource(stream).connect(R.an);
+    R.buf=new Float32Array(R.an.fftSize);
+  }catch(e){ R.an=null; }
+  stream.getAudioTracks().forEach(t=>{
+    t.onended=()=>{ if(R.rec && R.rec.state==='recording'){ R.micLost=true; R.rec.stop(); toast('マイクが止まったため録音を終了しました'); } };
+    t.onmute=()=>{ if(R.rec && R.rec.state==='recording') liveWarn('マイクが一時停止されています。他のアプリや着信を確認してください'); };
+  });
+}
+function tickWatch(){
+  const now=Date.now(), dt=(now-R.lastTick)/1000; R.lastTick=now;
+  if(!R.an) return;
+  R.an.getFloatTimeDomainData(R.buf);
+  let sum=0; for(let i=0;i<R.buf.length;i++) sum+=R.buf[i]*R.buf[i];
+  const rms=Math.sqrt(sum/R.buf.length);
+  $('recMeter').firstElementChild.style.width=Math.min(100, rms/0.08*100)+'%';
+  if(rms>=VOICE_LV){ R.voiced+=dt; R.lastVoice=now; }
+  if(rms>=SILENT_LV){ R.quietFrom=now; if(R.warned){ R.warned=false; $('recLive').hidden=true; } }
+  else if((now-R.quietFrom)/1000>=WARN_SEC && !R.warned){
+    R.warned=true;
+    liveWarn('音が入っていません。マイクをふさいでいないか、画面を閉じていないか確認してください');
+    try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+  }
+}
+function liveWarn(msg){ $('recLive').innerHTML='<i class="bi bi-exclamation-triangle-fill"></i><div>'+msg+'</div>'; $('recLive').hidden=false; }
+function stopWatch(){
+  try{ R.wake && R.wake.release(); }catch(e){} R.wake=null;
+  try{ R.ac && R.ac.close(); }catch(e){} R.ac=null;
+  $('recMeter').hidden=true; $('recLive').hidden=true;
+  if(R.an){
+    R.voicedSec=Math.round(R.voiced*10)/10;
+    R.tailSilent=Math.max(0,(Date.now()-R.lastVoice)/1000);
+  } else { R.voicedSec=null; R.tailSilent=0; }
+  R.an=null;
+}
+function showRecWarn(){
+  let msg='';
+  if(R.voicedSec!==null && R.voicedSec!==undefined && R.voicedSec<1) msg='<b>声がほとんど入っていません。</b>再生して確認し、録り直してください。';
+  else if(R.micLost) msg='<b>録音が途中で止まりました。</b>最後まで入っているか再生して確認してください。';
+  else if(R.tailSilent>=10) msg='<b>最後の約'+Math.round(R.tailSilent)+'秒は音が入っていません。</b>途中で録音が止まった可能性があります。再生して確認してください。';
+  else if(R.wasHidden) msg='<b>録音中に画面が切り替わりました。</b>最後まで入っているか再生して確認してください。';
+  $('recWarn').innerHTML=msg?'<i class="bi bi-exclamation-triangle-fill"></i><div>'+msg+'</div>':'';
+  $('recWarn').hidden=!msg;
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(!R.rec || R.rec.state!=='recording') return;
+  if(document.hidden) R.wasHidden=true;
+  else{
+    liveWarn('録音中に画面が切り替わりました。録音が止まっていることがあるので、停止して再生で確認してください');
+    if(navigator.wakeLock && !R.wake) navigator.wakeLock.request('screen').then(w=>R.wake=w).catch(()=>{});
+  }
+});
 function showRecDone(){
   $('recBtn').classList.remove('on'); $('recBtn').innerHTML='<i class="bi bi-mic-fill"></i>';
   $('recState').classList.remove('on'); $('recState').textContent='ボタンをタップして録音開始';
   $('recUi').hidden=true; $('recDone').hidden=false;
   $('recLen').textContent=secStr(R.seconds);
   $('prevAudio').src=URL.createObjectURL(R.blob);
+  showRecWarn();
   updateSend();
   saveDraft();
 }
 function resetRec(){
   clearDraft();
-  R.blob=null; R.seconds=0; R.clientId=''; S.sendFailed=false;
+  R.blob=null; R.seconds=0; R.clientId=''; S.sendFailed=false; R.voicedSec=null; R.tailSilent=0; R.micLost=false; R.wasHidden=false;
+  $('recWarn').hidden=true;
   if($('sendBtn')) $('sendBtn').innerHTML='<i class="bi bi-send-fill"></i>送信する';
   $('recTime').innerHTML='0:00 <small>/ 3:00</small>';
   $('recUi').hidden=false; $('recDone').hidden=true; $('prevAudio').removeAttribute('src');
@@ -994,7 +1066,7 @@ function resetRec(){
 function pickAudio(inp){
   const f=inp.files[0]; if(!f) return;
   if(f.size>15*1024*1024) return toast('ファイルが大きすぎます（15MBまで）');
-  R.blob=f; R.seconds=0;
+  R.blob=f; R.seconds=0; R.voicedSec=null; R.tailSilent=0; R.micLost=false; R.wasHidden=false;
   const a=new Audio(); a.preload='metadata';
   a.onloadedmetadata=()=>{ if(isFinite(a.duration)){ R.seconds=a.duration; $('recLen').textContent=secStr(R.seconds); } };
   a.src=URL.createObjectURL(f);
@@ -1043,6 +1115,7 @@ async function send(){
       audioB64: await blobToB64(R.blob),
       audioMime: R.blob.type || 'audio/webm',
       seconds: R.seconds,
+      voicedSec: (R.voicedSec===null||R.voicedSec===undefined) ? '' : R.voicedSec,
       photoB64: R.photo || '',
       replyTo: S.reply ? S.reply.id : '',
       replyAll: S.reply ? S.reply.all : false,
@@ -1261,7 +1334,8 @@ async function saveDraft(){
   try{
     await idbDo('readwrite', st=>st.put({
       blob:R.blob, seconds:R.seconds, photo:R.photo||'', users:[...S.selUsers], groups:[...S.selGroups],
-      category:S.category||'', reply:S.reply||null, clientId:R.clientId||'', at:Date.now()
+      category:S.category||'', reply:S.reply||null, clientId:R.clientId||'', at:Date.now(),
+      voicedSec:(R.voicedSec===undefined?null:R.voicedSec), tailSilent:R.tailSilent||0
     }, draftKey()));
   }catch(e){}
 }
@@ -1271,12 +1345,14 @@ async function restoreDraft(){
   let d=null; try{ d=await idbDo('readonly', st=>st.get(draftKey())); }catch(e){ return; }
   if(!d || !d.blob) return;
   R.blob=d.blob; R.seconds=d.seconds||0; R.photo=d.photo||''; R.clientId=d.clientId||'';
+  R.voicedSec=(d.voicedSec===undefined?null:d.voicedSec); R.tailSilent=d.tailSilent||0;
   S.selUsers=new Set(d.users||[]); S.selGroups=new Set(d.groups||[]); S.category=d.category||'';
   if(d.reply) setReply(d.reply);
   renderGroups(); renderPeople(); renderPicked(); renderCatPick();
   if(R.photo){ $('photoPrev').src='data:image/jpeg;base64,'+R.photo; $('photoBox').hidden=false; $('photoPick').hidden=true; }
   $('recUi').hidden=true; $('recDone').hidden=false; $('recLen').textContent=secStr(R.seconds);
   $('prevAudio').src=URL.createObjectURL(R.blob);
+  showRecWarn();
   const when=new Date(d.at); 
   $('draftNote').innerHTML=`<i class="bi bi-hdd-fill"></i><div style="flex:1"><b>送信していない録音を復元しました</b><br><span style="font-size:.8rem">${when.getMonth()+1}/${when.getDate()} ${String(when.getHours()).padStart(2,'0')}:${String(when.getMinutes()).padStart(2,'0')} の録音です</span></div><button class="btn btn-soft btn-sm" onclick="if(confirm('この録音を破棄しますか？')){resetCompose();setReply(null);}">破棄</button>`;
   $('draftNote').hidden=false;
